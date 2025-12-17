@@ -1,0 +1,96 @@
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from typing import List, Optional
+import json
+import base64
+from pydantic import BaseModel
+from services import vto_service
+
+router = APIRouter()
+
+class SizeRecommendationRequest(BaseModel):
+    body_measurements: dict
+    product_info: str
+    available_sizes: List[str]
+
+@router.post("/analyze-body")
+async def analyze_body(
+    person_image: UploadFile = File(...)
+):
+    """
+    Analyze body measurements from a uploaded image using Gemini 2.5 Flash.
+    """
+    try:
+        content = await person_image.read()
+        analysis = vto_service.analyze_body_with_flash(
+            person_bytes=content,
+            person_mime=person_image.content_type or "image/png"
+        )
+        return analysis
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/recommend-size")
+async def recommend_size(request: SizeRecommendationRequest):
+    """
+    Recommend size based on body measurements and product info.
+    """
+    try:
+        result = vto_service.select_tryon_sizes(
+            body_measurements_json=request.body_measurements,
+            product_info_text=request.product_info,
+            sizes=request.available_sizes
+        )
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/try-on")
+async def virtual_try_on(
+    person_image: UploadFile = File(...),
+    garment_image: UploadFile = File(...),
+    size_guide_image: UploadFile = File(...),
+    body_measurements: str = Form(...), # JSON string
+    target_size: str = Form(...),
+    outfit_type: str = Form(...),
+    product_info: Optional[str] = Form("")
+):
+    """
+    Generate a virtual try-on image.
+    """
+    try:
+        person_bytes = await person_image.read()
+        garment_bytes = await garment_image.read()
+        sizeguide_bytes = await size_guide_image.read()
+        
+        try:
+            body_meas = json.loads(body_measurements)
+        except json.JSONDecodeError:
+            raise HTTPException(status_code=400, detail="Invalid JSON for body_measurements")
+
+        result_bytes = vto_service.generate_tryon(
+            person_bytes=person_bytes,
+            outfit_bytes=garment_bytes,
+            sizeguide_bytes=sizeguide_bytes,
+            body_measurements_json=body_meas,
+            target_size=target_size,
+            outfit_type=outfit_type,
+            product_info_text=product_info,
+            person_mime=person_image.content_type or "image/png",
+            outfit_mime=garment_image.content_type or "image/png",
+            size_mime=size_guide_image.content_type or "image/png"
+        )
+        
+        # Return base64 encoded string or raw bytes? 
+        # Usually APIs return JSON with base64 or blob. 
+        # Notebook returns base64 string "data:image/png;base64,...", let's replicate that simply or just return raw.
+        # Returning a JSON with base64 is safer for this demo structure often.
+        
+        b64_img = base64.b64encode(result_bytes).decode('utf-8')
+        mime_type = "image/png" # Gemini usually returns png
+        
+        return {
+            "image": f"data:{mime_type};base64,{b64_img}"
+        }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

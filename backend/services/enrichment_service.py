@@ -1,5 +1,7 @@
 import os
 import base64
+import json
+import re
 from typing import List
 from services.catalog_service import Product, update_product
 import vertexai
@@ -52,7 +54,7 @@ def process_product_batch(products: List[Product]):
     vertexai.init(project=PROJECT_ID, location="global")
     
     try:
-        model = GenerativeModel("gemini-3-pro-preview")
+        model = GenerativeModel("gemini-3-flash-preview")
         # Assuming Gemini 3 Image Preview uses ImageGenerationModel interface
         image_model = ImageGenerationModel.from_pretrained("gemini-3-pro-image-preview")
 
@@ -61,10 +63,13 @@ def process_product_batch(products: List[Product]):
                 continue
                 
             print(f"Processing {product.sku}...")
+            # DEBUG: Update description to show progress
+            update_product(product.id, {"description": f"DEBUG: Pipeline Started for {product.sku}..."})
             
             try:
                 # --- 1. Generate Metadata (Gemini 3.0) ---
                 print(f"[{product.sku}] 1. Calling Gemini 3.0 for Metadata...")
+                update_product(product.id, {"description": "DEBUG: Calling Gemini Flash..."})
                 t_start_gemini = time.time()
                 prompt = f"""
                 Analyze this product: {product.name}
@@ -91,27 +96,74 @@ def process_product_batch(products: List[Product]):
                     except Exception as img_err:
                         print(f"Error parsing image data: {img_err}")
                 
-                response = model.generate_content(parts)
-                print(f"[{product.sku}] Gemini 3.0 Response received in {time.time() - t_start_gemini:.2f}s")
+                # Request JSON explicitly
+                generation_config = {
+                    "response_mime_type": "application/json"
+                }
+
+                response = model.generate_content(parts, generation_config=generation_config)
+                elapsed_gemini = time.time() - t_start_gemini
+                print(f"[{product.sku}] Gemini Response: {elapsed_gemini:.2f}s")
+                with open("backend_debug.log", "a") as f:
+                    f.write(f"[{product.sku}] Metadata Gen took {elapsed_gemini:.2f}s\n")
+
                 metadata_text = response.text
+                print(f"DEBUG: Raw Metadata: {metadata_text}")
                 
-                # Simple parsing
+                extracted_metadata = {}
+                try:
+                    # Clean up markdown code blocks if present (though response_mime_type should handle it)
+                    clean_text = metadata_text.strip()
+                    if clean_text.startswith("```json"):
+                        clean_text = clean_text[7:]
+                    if clean_text.endswith("```"):
+                        clean_text = clean_text[:-3]
+                    
+                    extracted_metadata = json.loads(clean_text)
+                except json.JSONDecodeError:
+                    print(f"Failed to parse JSON for {product.sku}")
+                    extracted_metadata = {"error": "Failed to parse metadata"}
+
+                # Update Tags based on Metadata
                 new_tags = product.tags + ["enriched"] 
-                if "color" in metadata_text.lower():
-                     new_tags.append("AI_Analyzed_Color")
+                
+                if "color" in extracted_metadata:
+                    new_tags.append(f"Color: {extracted_metadata['color']}")
+                if "material" in extracted_metadata:
+                    new_tags.append(f"Material: {extracted_metadata['material']}")
+                if "style" in extracted_metadata:
+                    new_tags.append(f"Style: {extracted_metadata['style']}")
+                if "occasion" in extracted_metadata:
+                    new_tags.append(f"Occasion: {extracted_metadata['occasion']}")
+
+                # IMMEDIATE UPDATE: Save metadata
+                update_product(product.id, {
+                    "tags": new_tags,
+                    "metadata": extracted_metadata,
+                    "status": "processing" # Keep processing
+                })
 
                 # --- 2. Generate Background (Gemini 3 Image) ---
+                print(f"[{product.sku}] 2. Calling Image Model...")
+                t_start_img = time.time()
                 scene_prompt = f"Professional lifestyle product photography of {product.name}, {product.description}, placed in a modern minimal retail setting, soft lighting, 8k resolution."
                 
                 try:
                     images = image_model.generate_images(
                         prompt=scene_prompt,
                         number_of_images=1,
-                        aspect_ratio="1:1"
+                        aspect_ratio="3:4"
                     )
+                    elapsed_img = time.time() - t_start_img
+                    print(f"[{product.sku}] Image Gen took {elapsed_img:.2f}s")
+                    with open("backend_debug.log", "a") as f:
+                        f.write(f"[{product.sku}] Image Gen took {elapsed_img:.2f}s\n")
+
                     generated_url = images[0].url if hasattr(images[0], 'url') and images[0].url else product.image_url
                 except Exception as img_gen_err:
                     print(f"Image generation failed: {img_gen_err}")
+                    with open("backend_debug.log", "a") as f:
+                         f.write(f"[{product.sku}] Image Gen Failed: {img_gen_err}\n")
                     generated_url = product.image_url # Fallback
                 
                 update_product(product.id, {

@@ -47,22 +47,37 @@ async def enrich_single_product(product_id: str, background_tasks: BackgroundTas
     """
     Trigger pipeline for one product.
     """
+    print(f"Received enrich request for {product_id}")
     update_product(product_id, {"status": "processing"})
-    # We pass a list of 1 to reuse the logic, or we refactor logic.
-    # Let's assume process_product_batch can handle filtering or we just call it.
-    # Better to have a specific function.
-    
     background_tasks.add_task(process_single_product_task, product_id)
     return {"status": "started"}
 
-async def process_single_product_task(product_id: str):
-    # Re-using the import from services (need to move logic or import it)
-    from services.enrichment_service import process_product_batch
-    # Find product
-    products = get_all_products()
-    target = [p for p in products if p.id == product_id]
-    if target:
-        process_product_batch(target)
+def process_single_product_task(product_id: str):
+    log_file = "/Users/mostaghim/Documents/Demos/Visual_Catalog_Enrich/backend_debug.log"
+    with open(log_file, "a") as f:
+        f.write(f"Task started for {product_id}\n")
+    try:
+        # Re-using the import from services (need to move logic or import it)
+        from services.enrichment_service import process_product_batch
+        # Find product
+        products = get_all_products()
+        target = [p for p in products if p.id == product_id]
+        if target:
+            with open(log_file, "a") as f:
+                f.write(f"Found product {product_id}, starting batch...\n")
+            process_product_batch(target)
+        else:
+            with open(log_file, "a") as f:
+                f.write(f"Product {product_id} NOT FOUND\n")
+            print(f"Product {product_id} NOT FOUND in {len(products)} products")
+    except Exception as e:
+        with open(log_file, "a") as f:
+            f.write(f"CRITICAL ERROR: {e}\n")
+            import traceback
+            traceback.print_exc(file=f)
+        print(f"CRITICAL ERROR in background task: {e}")
+        import traceback
+        traceback.print_exc()
 
 @router.post("/generate-description")
 async def generate_description_endpoint(file: UploadFile = File(...)):

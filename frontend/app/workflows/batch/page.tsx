@@ -11,6 +11,7 @@ type Product = {
   image_url: string;
   generated_image_url?: string;
   tags: string[];
+  metadata?: Record<string, any>;
   status: "pending" | "processing" | "completed" | "failed";
 };
 
@@ -221,7 +222,7 @@ export default function PipelinePage() {
 
             {/* Left: Product Info */}
             <div className="flex-1 flex gap-6">
-              <div className="w-48 h-48 shrink-0 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 relative group">
+              <div className="w-48 h-64 shrink-0 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 relative group">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.generated_image_url || p.image_url} alt={p.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
 
