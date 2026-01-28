@@ -34,18 +34,21 @@ export default function Home() {
           </p>
         </Link>
 
-        <div
-          className="group rounded-lg border border-transparent px-5 py-4 transition-colors border-gray-200 dark:border-neutral-800 opacity-50 cursor-not-allowed"
+        <Link
+          href="/workflows/vto"
+          className="group rounded-lg border border-transparent px-5 py-4 transition-colors hover:border-gray-300 hover:bg-gray-100 hover:dark:border-neutral-700 hover:dark:bg-neutral-800/30"
         >
           <h2 className={`mb-3 text-2xl font-semibold flex items-center gap-2`}>
             <Shirt className="w-6 h-6 text-purple-500" />
             Virtual Try-On{" "}
-            <span className="text-xs bg-purple-500 text-white px-2 py-0.5 rounded-full ml-2">Coming Soon</span>
+            <span className="inline-block transition-transform group-hover:translate-x-1 motion-reduce:transform-none">
+              <ArrowRight className="w-4 h-4 ml-1" />
+            </span>
           </h2>
           <p className={`m-0 max-w-[30ch] text-sm opacity-50`}>
             Deploy VTO for PDPs and Seller listings.
           </p>
-        </div>
+        </Link>
 
       </div>
     </main>

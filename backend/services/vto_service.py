@@ -11,36 +11,41 @@ from pydantic import BaseModel
 # ====================================================
 # Default values can be overridden by env vars if needed, 
 # but usually we rely on the client finding credentials/project context.
-PROJECT_ID = os.getenv("GOOGLE_CLOUD_PROJECT", "consumer-genai-experiments")
-ANALYSIS_LOCATION = os.getenv("GOOGLE_CLOUD_LOCATION", "us-central1")
-VTO_LOCATION = os.getenv("VTO_LOCATION", "global")
+PROJECT_ID = os.getenv("GOOGLE_CLOUD_PROJECT", "mostaghim-llm")
+# Strict Region Requirements
+LOCATION_US_CENTRAL = os.getenv("GOOGLE_CLOUD_REGION", "us-central1")
+LOCATION_GLOBAL = os.getenv("GOOGLE_PREVIEW_REGION", "global")
 
-ANALYSIS_MODEL = "gemini-2.5-flash"
-VTO_MODEL = "gemini-3-pro-image-preview"
+ANALYSIS_MODEL = "gemini-3-flash-preview"       # Requires GLOBAL
+VTO_MODEL_PREVIEW = "gemini-3-pro-image-preview" # Requires GLOBAL
+VTO_MODEL_PROD = "virtual-try-on-001"           # Requires US-CENTRAL1
 
-# Initialize clients lazily or globally? define a getter to be safe against missing env vars at import time
-_client_flash: Optional[genai.Client] = None
-_client_vto: Optional[genai.Client] = None
+_client_global: Optional[genai.Client] = None
+_client_us_central: Optional[genai.Client] = None
 
-def get_flash_client() -> genai.Client:
-    global _client_flash
-    if _client_flash is None:
-        _client_flash = genai.Client(
+def get_global_client() -> genai.Client:
+    global _client_global
+    if _client_global is None:
+        _client_global = genai.Client(
             vertexai=True,
             project=PROJECT_ID,
-            location=ANALYSIS_LOCATION,
+            location=LOCATION_GLOBAL,
         )
-    return _client_flash
+    return _client_global
 
-def get_vto_client() -> genai.Client:
-    global _client_vto
-    if _client_vto is None:
-        _client_vto = genai.Client(
+def get_us_central_client() -> genai.Client:
+    global _client_us_central
+    if _client_us_central is None:
+        _client_us_central = genai.Client(
             vertexai=True,
             project=PROJECT_ID,
-            location=VTO_LOCATION,
+            location=LOCATION_US_CENTRAL,
         )
-    return _client_vto
+    return _client_us_central
+
+# For backward compatibility if other services import these
+get_flash_client = get_global_client
+get_vto_client = get_global_client # Default to global for preview stuff
 
 # ====================================================
 # 1) BODY ANALYSIS
@@ -191,72 +196,47 @@ def select_tryon_sizes(
 # ====================================================
 # 3) VTO GENERATION
 # ====================================================
-VTO_PROMPT_TEMPLATE = """
-You are a fashion virtual try-on engine.
 
-Inputs you receive:
-1) PERSON_IMAGE (real person).
-2) OUTFIT_IMAGE (product photo).
-3) BRAND_SIZE_GUIDE_IMAGE (table with Size | Bust (in) | Waist (in) | Hip (in)).
-4) TARGET_SIZE (size we want to generate: XS, S, M, L, XL, etc.).
-5) OUTFIT_TYPE (dress, t-shirt, jeans, etc.).
-6) ESTIMATED_BODY_MEASUREMENTS_JSON from a previous expert model:
+# ====================================================
+# 3) GENERATIVE VTO (Gemini 3 Image Gen)
+# ====================================================
 
-{body_measurements_json}
+# Prompt Strategy:
+# We will use a generative approach:
+# 1. Describe the garment in detail (if not already provided).
+# 2. Prompt Gemini to generate a photo of the Person wearing the Garment.
 
-7) PRODUCT_INFO_TEXT describing the garment's fabric, stretch, structure, drape,
-   style, and how it is intended to fit (slim, relaxed, bodycon, oversized, etc.):
-
-\"\"\"{product_info_text}\"\"\"
-
-Your tasks:
-
-1. Use ESTIMATED_BODY_MEASUREMENTS_JSON as the primary reference for the person's body:
-   - Height
-   - Bust/chest
-   - Waist
-   - Hips
-   - Build (e.g., curvy, athletic)
-
-2. Read the BRAND_SIZE_GUIDE_IMAGE very carefully.
-   From the size chart, determine the person's best 'true size' based on the estimated measurements.
-
-3. Also use PRODUCT_INFO_TEXT to understand:
-   - How stretchy or rigid the fabric is.
-   - How structured vs drapey the garment is.
-   - Whether the design is meant to be bodycon, fitted, relaxed, oversized, etc.
-
-4. For TARGET_SIZE:
-   - If TARGET_SIZE is smaller than the best size → garment should look tight:
-     • pulling across bust/waist/hips
-     • tension lines and snug sleeves
-   - If TARGET_SIZE matches the best size → garment should look perfect:
-     • comfortable ease
-     • no pulling, no excess fabric
-   - If TARGET_SIZE is larger than the best size → garment should look loose:
-     • extra ease and drape
-     • slightly more relaxed, roomier shape
-
-   Use PRODUCT_INFO_TEXT so that the tightness/looseness is realistic for this fabric and style.
-
-5. Preserve:
-   - Person’s face, skin tone, body shape, pose, background
-   - Outfit color, pattern, fabric details
-
-6. Strict rule:
-   - Do NOT modify the person’s body proportions to force fit.
-   - Only adjust the garment fit (tight/loose, wrinkles, drape).
-
-Generate ONE highly realistic try-on image for the given TARGET_SIZE and OUTFIT_TYPE.
-
-TARGET_SIZE: {target_size}
-OUTFIT_TYPE: {outfit_type}
-""".strip()
+def generate_garment_description(
+    garment_bytes: bytes,
+    garment_mime: str = "image/png"
+) -> str:
+    """
+    Generate a visual description of the garment to help the generation prompt.
+    """
+    try:
+        client = get_global_client()
+        prompt = "Describe this garment in high visual detail for an image generator prompt. Include color, fabric texture, sleeve style, neckline, fit, and any patterns. Be concise."
+        
+        response = client.models.generate_content(
+            model=ANALYSIS_MODEL,
+            contents=[
+                Part.from_bytes(data=garment_bytes, mime_type=garment_mime),
+                prompt
+            ],
+             config=GenerateContentConfig(
+                temperature=0.3,
+                response_modalities=[Modality.TEXT],
+            ),
+        )
+        return _extract_text(response)
+    except Exception as e:
+        print(f"Garment description failed: {e}")
+        return "A stylish fashion garment."
 
 def generate_tryon(
     person_bytes: bytes,
     outfit_bytes: bytes,
-    sizeguide_bytes: bytes,
+    sizeguide_bytes: bytes, # unused in gen mode but kept for signature
     body_measurements_json: Dict[str, Any],
     target_size: str,
     outfit_type: str,
@@ -266,39 +246,66 @@ def generate_tryon(
     size_mime: str = "image/png",
 ) -> bytes:
     """
-    Generate a single virtual try-on for a specific size.
+    Generate a virtual try-on using Gemini 3 Image Generation (Prompting).
     """
-    client = get_vto_client()
-    body_json_str = json.dumps(body_measurements_json)
+    import time
     
-    prompt = VTO_PROMPT_TEMPLATE.format(
-        target_size=target_size,
-        outfit_type=outfit_type,
-        body_measurements_json=body_json_str,
-        product_info_text=product_info_text or "No extra product info provided.",
-    )
+    # 1. Get Garment Description if product_info_text is sparse
+    garment_desc = "fashion garment"
+    if len(product_info_text) > 20:
+        garment_desc = product_info_text
+    else:
+        # Generate on the fly if needed (though batch pipeline usually provides it)
+        # We will re-generate to ensure it's visually descriptive for image gen
+        print("Generating fresh garment description for prompt...")
+        garment_desc = generate_garment_description(outfit_bytes, outfit_mime)
+    
+    # 2. Construct Prompt
+    # We provide the Person Image and Garment Image as inputs.
+    prompt = f"""
+    Generate a high-quality, photorealistic image of the person in the provided image wearing the garment shown in the second image.
+
+    GARMENT DESCRIPTION:
+    {garment_desc}
+
+    INSTRUCTIONS:
+    - Retain the person's identity, pose, skin tone, and body shape exactly.
+    - Dress them in the described garment.
+    - Ensure the fit corresponds to size {target_size}.
+    - The lighting and background should match the original person's photo.
+    - Output a realistic fashion photography shot.
+    """
 
     person_part = Part.from_bytes(data=person_bytes, mime_type=person_mime)
     outfit_part = Part.from_bytes(data=outfit_bytes, mime_type=outfit_mime)
-    sizeguide_part = Part.from_bytes(data=sizeguide_bytes, mime_type=size_mime)
-
+    
     contents = [
         person_part,
         outfit_part,
-        sizeguide_part,
         prompt,
     ]
 
-    response = client.models.generate_content(
-        model=VTO_MODEL,
-        contents=contents,
-        config=GenerateContentConfig(
-            temperature=0.5,
-            response_modalities=[Modality.IMAGE],
-        ),
-    )
+    client = get_global_client() # Preview models are global
+    t0 = time.time()
+    
+    print(f"Starting Generative VTO with {VTO_MODEL_PREVIEW}...")
+    
+    try:
+        response = client.models.generate_content(
+            model=VTO_MODEL_PREVIEW,
+            contents=contents,
+            config=GenerateContentConfig(
+                temperature=0.5,
+                response_modalities=[Modality.IMAGE],
+            ),
+        )
+        print(f"Generative VTO success in {time.time() - t0:.2f}s")
+        return _extract_image_bytes(response)
+        
+    except Exception as e:
+        print(f"Generative VTO failed: {e}")
+        raise e
 
-    return _extract_image_bytes(response)
 
 
 # ====================================================

@@ -1,10 +1,53 @@
 from fastapi import APIRouter, BackgroundTasks, UploadFile, File, Form
 import time
 import base64
-from services.catalog_service import get_all_products, update_product, Product
+from services.catalog_service import get_all_products, update_product, Product, add_batch_model, get_batch_models, remove_batch_model, set_batch_model_analysis
 from services.enrichment_service import process_product_batch
+from services import vto_service
+import base64
 
 router = APIRouter()
+
+@router.get("/models")
+def list_models():
+    """List all active batch models."""
+    models = get_batch_models()
+    # Return list with base64 images for frontend display
+    result = []
+    for mid, m in models.items():
+        b64 = base64.b64encode(m["image"]).decode("utf-8")
+        result.append({
+            "id": mid,
+            "url": f"data:{m['mime']};base64,{b64}",
+            "has_analysis": m["analysis"] is not None
+        })
+    return result
+
+@router.post("/models")
+async def add_model(background_tasks: BackgroundTasks, file: UploadFile = File(...)):
+    """Add a new batch model."""
+    contents = await file.read()
+    model_id = add_batch_model(contents, file.content_type)
+    
+    # Analyze in background to keep upload fast
+    background_tasks.add_task(analyze_model_bg, model_id, contents, file.content_type)
+    
+    return {"status": "ok", "id": model_id, "message": "Analyzing in background..."}
+
+def analyze_model_bg(model_id: str, contents: bytes, mime_type: str):
+    try:
+        print(f"[{model_id}] Starting background analysis...")
+        analysis = vto_service.analyze_body_with_flash(contents, mime_type)
+        set_batch_model_analysis(model_id, analysis)
+        print(f"[{model_id}] Background analysis complete.")
+    except Exception as e:
+        print(f"[{model_id}] Background analysis failed: {e}")
+
+@router.delete("/models/{model_id}")
+def delete_model(model_id: str):
+    remove_batch_model(model_id)
+    return {"status": "ok"}
+
 
 @router.get("/products")
 def list_products():
@@ -36,6 +79,7 @@ async def create_product(
         description=description,
         image_url=data_uri, # Storing Data URI for local demo rendering
         tags=[],
+        debug_info=["[Init] Product created."],
         status="pending"
     )
     products = get_all_products()
@@ -53,7 +97,7 @@ async def enrich_single_product(product_id: str, background_tasks: BackgroundTas
     return {"status": "started"}
 
 def process_single_product_task(product_id: str):
-    log_file = "/Users/mostaghim/Documents/Demos/Visual_Catalog_Enrich/backend_debug.log"
+    log_file = "/tmp/backend_debug.log"
     with open(log_file, "a") as f:
         f.write(f"Task started for {product_id}\n")
     try:
@@ -91,3 +135,222 @@ async def generate_description_endpoint(file: UploadFile = File(...)):
     description = await generate_description_from_image(contents, file.content_type)
     return {"description": description}
 
+    description = await generate_description_from_image(contents, file.content_type)
+    return {"description": description}
+
+@router.get("/export/csv")
+def export_csv():
+    from services.catalog_service import generate_csv_export
+    from fastapi.responses import PlainTextResponse
+    csv_content = generate_csv_export()
+    return PlainTextResponse(content=csv_content, media_type="text/csv")
+
+@router.put("/products/{product_id}")
+async def edit_product(product_id: str, 
+                       name: str = Form(...), 
+                       description: str = Form(...),
+                       sku: str = Form(...)
+):
+    update_product(product_id, {
+        "name": name,
+        "description": description,
+        "sku": sku
+    })
+    return {"status": "ok"}
+    return {"status": "ok"}
+
+@router.post("/products/{product_id}/video")
+async def generate_video_for_product(product_id: str, background_tasks: BackgroundTasks, payload: dict = None):
+    """
+    Generate video for a specific VTO result.
+    Payload: { "vto_url": "..." } or index.
+    """
+    vto_url = payload.get("vto_url") if payload else None
+    
+    # Background task
+    background_tasks.add_task(generate_video_task, product_id, vto_url)
+    return {"status": "started", "message": "Video generation started in background."}
+
+def generate_video_task(product_id: str, vto_url: str):
+    from services.catalog_service import get_all_products, update_product
+    import base64
+    from services.vto_service import get_us_central_client
+    from google.genai import types
+    from google.genai.types import Part as GenAIPart
+    import time
+    
+    products = get_all_products()
+    product = next((p for p in products if p.id == product_id), None)
+    if not product:
+        print(f"Product {product_id} not found for video gen.")
+        return
+
+    # Log start
+    new_logs = product.debug_info + [f"[{time.strftime('%H:%M:%S')}] Starting Manual Video Gen..."]
+    update_product(product_id, {"debug_info": new_logs})
+    
+    try:
+        # If no VTO URL provided, use the first one
+        if not vto_url and product.vto_results:
+            vto_url = product.vto_results[0]["vto_url"]
+            
+        if not vto_url:
+            raise ValueError("No VTO image available for video generation.")
+            
+        # Decode VTO Image
+        mime_type = "image/png" # Default fallback
+        if "base64," in vto_url:
+            header, b64_data = vto_url.split("base64,", 1)
+            img_bytes = base64.b64decode(b64_data)
+            # Extract mime from "data:image/jpeg;"
+            if "data:" in header and ";" in header:
+                mime_type = header.split("data:")[1].split(";")[0]
+        else:
+            # Handle if it's a URL (not supported in this simple demo logic yet, assuming data uri)
+            raise ValueError("VTO URL must be a data URI for now.")
+
+        video_client = get_us_central_client()
+        
+        video_prompt = "Cinematic vertical video (9:16). The subject walks confidently in frame, performs a smooth turn or twirl to showcase the outfit from all angles, and poses. High fashion, detailed textures, natural movement."
+        
+        video_source = types.GenerateVideosSource(
+            prompt=video_prompt,
+            image=types.Image(image_bytes=img_bytes, mime_type=mime_type)
+        )
+        
+        video_config = types.GenerateVideosConfig(
+            aspect_ratio="9:16",
+            number_of_videos=1,
+            duration_seconds=4,
+            person_generation="allow_all",
+            generate_audio=False,
+            resolution="720p",
+            seed=0,
+        )
+
+        vid_operation = video_client.models.generate_videos(
+            model="veo-3.1-fast-generate-001",
+            source=video_source,
+            config=video_config
+        )
+        
+        # Log that operation is pending
+        new_logs.append(f"[{time.strftime('%H:%M:%S')}] Request Sent. Waiting for video generation...")
+        update_product(product_id, {"debug_info": new_logs})
+        
+        # Block and wait for result (safe in background task)
+        # Using manual polling via fetchPredictOperation as per reference implementation
+        import google.auth
+        from google.auth.transport.requests import Request as AuthRequest
+        import requests
+        import json
+
+        operation_name = vid_operation.name
+        print(f"Operation Name: {operation_name}")
+        
+        credentials, project_id = google.auth.default()
+        if not credentials.valid:
+            credentials.refresh(AuthRequest())
+            
+        # Poll loop
+        poll_url = f"https://us-central1-aiplatform.googleapis.com/v1/{operation_name}:fetchPredictOperation"
+        
+        # Note: operation_name usually starts with "projects/...", so we just append it to v1/ if it's full path
+        # But SDK might return partial. Let's inspect.
+        # Usually SDK returns full name: projects/.../locations/.../operations/...
+        # The endpoint expects POST to .../models/veo-3.1...:fetchPredictOperation
+        # BUT reference implementation uses:
+        # url = .../models/${videoModel}:fetchPredictOperation
+        # body = { operationName: decodedName }
+        
+        # Correct URL construction based on reference:
+        location = "us-central1"
+        model_id = "veo-3.1-fast-generate-001" # Or whatever model was used
+        poll_endpoint = f"https://{location}-aiplatform.googleapis.com/v1/projects/{project_id}/locations/{location}/publishers/google/models/{model_id}:fetchPredictOperation"
+        
+        print(f"Polling Endpoint: {poll_endpoint}")
+        
+        start_time = time.time()
+        timeout = 600 # 10 minutes
+        
+        vid_response_data = None
+        
+        while time.time() - start_time < timeout:
+             new_logs.append(f"[{time.strftime('%H:%M:%S')}] Polling Veo Status...")
+             update_product(product_id, {"debug_info": new_logs})
+             
+             headers = {"Authorization": f"Bearer {credentials.token}"}
+             resp = requests.post(poll_endpoint, headers=headers, json={"operationName": operation_name})
+             
+             if not resp.ok:
+                 print(f"Polling failed: {resp.text}")
+                 time.sleep(5)
+                 continue
+                 
+             op_data = resp.json()
+             if op_data.get("done"):
+                 vid_response_data = op_data
+                 break
+                 
+             time.sleep(5)
+             
+        if not vid_response_data:
+             raise TimeoutError("Video generation timed out.")
+
+        video_url_res = None
+        # Handle Response JSON dict
+        # Structure: op_data['response']['videos'][0]['uri'] or similar
+        print(f"Video Gen Done. Full Response: {json.dumps(op_data, indent=2)}")
+        print(f"Result keys: {op_data.get('response', {}).keys()}")
+        
+        response_body = vid_response_data.get("response", {})
+        
+        # LOGGING KEYS TO UI
+        new_logs.append(f"[{time.strftime('%H:%M:%S')}] Veo Response Keys: {list(response_body.keys())}")
+        update_product(product_id, {"debug_info": new_logs})
+        
+        videos = response_body.get("videos", []) or response_body.get("generatedVideos", []) or response_body.get("predictions", [])
+        
+        if videos:
+            vid_obj = videos[0]
+            
+            new_logs.append(f"[{time.strftime('%H:%M:%S')}] Video Object Keys: {list(vid_obj.keys())}")
+            update_product(product_id, {"debug_info": new_logs})
+
+            # Handle URI - likely GCS URI
+            if "uri" in vid_obj:
+                 video_url_res = vid_obj["uri"]
+            elif "video" in vid_obj and "uri" in vid_obj["video"]:
+                 video_url_res = vid_obj["video"]["uri"]
+            elif "gcsUri" in vid_obj:
+                 video_url_res = vid_obj["gcsUri"]
+            elif "videoGcsUri" in vid_obj:
+                 video_url_res = vid_obj["videoGcsUri"]
+            # Handle Inline Bytes?
+            elif "video_bytes" in vid_obj:
+                 vid_base64 = base64.b64encode(vid_obj["video_bytes"]).decode('utf-8')
+                 video_url_res = f"data:video/mp4;base64,{vid_base64}"
+            elif "bytesBase64Encoded" in vid_obj:
+                 video_url_res = f"data:video/mp4;base64,{vid_obj['bytesBase64Encoded']}"
+            elif "inlineData" in vid_obj:
+                 video_url_res = f"data:video/mp4;base64,{vid_obj['inlineData'].get('data')}"
+                 
+        # Fallback to previous logic just in case structure matches SDK
+        if not video_url_res and "candidates" in response_body:
+             part = response_body["candidates"][0]["content"]["parts"][0]
+             if "file_data" in part:
+                 video_url_res = part["file_data"]["file_uri"]
+        
+        if video_url_res:
+            new_logs = product.debug_info + [f"[{time.strftime('%H:%M:%S')}] Video Gen Success!"]
+            update_product(product_id, {
+                "video_url": video_url_res,
+                "debug_info": new_logs
+            })
+        else:
+            raise RuntimeError("No video content returned.")
+
+    except Exception as e:
+        print(f"Video Gen Failed: {e}")
+        new_logs = product.debug_info + [f"[{time.strftime('%H:%M:%S')}] Video Gen Failed: {e}"]
+        update_product(product_id, {"debug_info": new_logs})
