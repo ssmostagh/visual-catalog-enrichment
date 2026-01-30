@@ -1,24 +1,32 @@
-# Visual Catalog Enrichment Demo
+# Visual Catalog Enrichment Accelerator
 
-A hybrid Generative AI demo showcasing **Product Attribute Extraction** and **Creative Asset Generation** for retailers.
+A hybrid Generative AI accelerator showcasing **Product Attribute Extraction**, **Creative Asset Generation**, and **Visual Enhancement** for retailers across Fashion, Beauty, and Furniture.
 
 ## Architecture
 
 *   **Frontend**: Next.js 14, Tailwind CSS (Interactive UI).
 *   **Backend**: Python FastAPI (AI Orchestration).
 *   **AI Models**:
-    *   **Gemini 3.0 Pro Preview / Flash Preview**: Multimodal metadata extraction and description generation.
-    *   **Gemini 3.0 Pro Image Preview**: High-fidelity creative background generation and Virtual Try-On.
+    *   **Gemini 2.0 Flash**: Multimodal metadata extraction, description generation, and creative background generation.
+    *   **Veo**: High-fidelity 360-degree video generation for product visualization.
+    *   **Imagen 3**: Advanced image editing and manipulation.
 
 ## Key Workflows
 
 ### 1. Visual Catalog Enrichment (Batch)
-Automated processing of product images to generate SEO-ready titles, descriptions, and metadata tags.
+Automated processing of product images to generate SEO-ready titles, descriptions, and metadata tags with multi-vertical support.
+*   **Multi-Vertical Support**: Automatically detects and processes **Fashion**, **Beauty**, and **Furniture** products.
 *   **Batch Processing**: Drag-and-drop multiple images for parallel analysis.
+*   **360° Video Generation**: Creates immersive 360-degree product videos for Beauty and Furniture items using Veo.
 *   **Metadata Extraction**: Automatically identifies product attributes (color, material, style).
 *   **Creative Descriptions**: Generates marketing copy tailored to your brand voice.
 
-### 2. Virtual Try-On (VTO)
+### 2. Virtual Makeup (Glam)
+Interactive virtual makeup application for beauty products.
+*   **Face Analysis**: Detects facial features for precise makeup application.
+*   **Shade Simulation**: Realistic rendering of lipstick, eyeshadow, and other beauty products on user uploads or models.
+
+### 3. Virtual Try-On (VTO)
 Interactive virtual try-on experience for apparel.
 *   **Size & Fit Analysis**: Extracts garment measurements and suggests best fit.
 *   **Visual Generation**: Realistic rendering of garments on diverse models/mannequins.
@@ -28,6 +36,7 @@ Interactive virtual try-on experience for apparel.
 *   `backend/`: Python FastAPI service.
 *   `frontend/`: Next.js Web Application.
     *   `app/workflows/batch`: Catalog Enrichment Workflow.
+    *   `app/workflows/glam`: Virtual Makeup Workflow.
     *   `app/workflows/vto`: Virtual Try-On Workflow.
 
 ## Getting Started

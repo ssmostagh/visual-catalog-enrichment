@@ -3,7 +3,7 @@ load_dotenv()
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routers import batch, vto
+from routers import batch, glam, vto
 
 app = FastAPI(title="Visual Catalog Enrichment API")
 
@@ -16,8 +16,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(batch.router, prefix="/api/batch", tags=["batch"])
-app.include_router(vto.router, prefix="/api/vto", tags=["vto"])
+app.include_router(batch.router, prefix="/api/batch", tags=["Batch"])
+print("Enrichment router disabled due to missing file")
+# app.include_router(enrichment.router)
+app.include_router(glam.router, prefix="/api/glam", tags=["Glam"])
+app.include_router(vto.router, prefix="/api/vto", tags=["VTO"])
 
 @app.get("/")
 def health_check():

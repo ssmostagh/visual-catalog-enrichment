@@ -393,6 +393,12 @@ export default function PipelinePage() {
                     VTO Ready ({p.vto_results.length})
                   </div>
                 )}
+                {/* Scene Overlay if generated background */}
+                {(!p.vto_results || p.vto_results.length === 0) && p.generated_image_url && p.generated_image_url !== p.image_url && (
+                  <div className="absolute top-2 right-2 bg-indigo-600/80 backdrop-blur-sm rounded-lg p-2 text-white/90 text-[10px] font-bold z-10 flex items-center gap-1">
+                    <Sparkles className="w-3 h-3" /> Scene Ready
+                  </div>
+                )}
               </div>
 
               <div className="flex-1 space-y-3">
@@ -547,7 +553,12 @@ export default function PipelinePage() {
         if (!p) return null;
 
         const DetailModal = ({ product }: { product: Product }) => {
-          const [activeImage, setActiveImage] = useState(product.generated_image_url || product.image_url);
+          const [activeImage, setActiveImage] = useState(() => {
+            if (product.generated_image_url && product.generated_image_url !== product.image_url) {
+              return product.generated_image_url;
+            }
+            return product.image_url;
+          });
           const activeVto = product.vto_results?.find(r => r.vto_url === activeImage);
           const [isVideoGenerating, setIsVideoGenerating] = useState(false);
 
@@ -619,11 +630,23 @@ export default function PipelinePage() {
                       <div className="flex flex-wrap gap-3">
                         {/* Original */}
                         <div
-                          onClick={() => setActiveImage(product.generated_image_url || product.image_url)}
-                          className={`w-20 aspect-[3/4] rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${activeImage === (product.generated_image_url || product.image_url) ? 'border-blue-500 ring-2 ring-blue-500/30' : 'border-slate-200 dark:border-slate-700 hover:border-blue-300'}`}
+                          onClick={() => setActiveImage(product.image_url)}
+                          className={`w-20 aspect-[3/4] rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${activeImage === product.image_url ? 'border-blue-500 ring-2 ring-blue-500/30' : 'border-slate-200 dark:border-slate-700 hover:border-blue-300'}`}
                         >
-                          <img src={product.generated_image_url || product.image_url} className="w-full h-full object-cover" />
+                          <img src={product.image_url} className="w-full h-full object-cover" />
+                          <div className="text-[9px] text-center bg-slate-100 dark:bg-slate-800 text-slate-500 py-0.5">Original</div>
                         </div>
+
+                        {/* Generated Scene (Only if different) */}
+                        {product.generated_image_url && product.generated_image_url !== product.image_url && (
+                          <div
+                            onClick={() => setActiveImage(product.generated_image_url!)}
+                            className={`w-20 aspect-[3/4] rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${activeImage === product.generated_image_url ? 'border-indigo-500 ring-2 ring-indigo-500/30' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-300'}`}
+                          >
+                            <img src={product.generated_image_url} className="w-full h-full object-cover" />
+                            <div className="text-[9px] text-center bg-indigo-100 dark:bg-indigo-900 text-indigo-500 py-0.5 font-bold">Scene</div>
+                          </div>
+                        )}
 
                         {/* VTO Results */}
                         {product.vto_results?.map((res, i) => (

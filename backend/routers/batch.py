@@ -176,7 +176,6 @@ def generate_video_task(product_id: str, vto_url: str):
     import base64
     from services.vto_service import get_us_central_client
     from google.genai import types
-    from google.genai.types import Part as GenAIPart
     import time
     
     products = get_all_products()
@@ -190,28 +189,72 @@ def generate_video_task(product_id: str, vto_url: str):
     update_product(product_id, {"debug_info": new_logs})
     
     try:
-        # If no VTO URL provided, use the first one
-        if not vto_url and product.vto_results:
-            vto_url = product.vto_results[0]["vto_url"]
+        # --- 1. Detect Vertical ---
+        # We look for "vertical:fashion", "vertical:beauty", etc. in tags
+        vertical = "fashion" # Default
+        for tag in product.tags:
+            if tag.startswith("vertical:"):
+                vertical = tag.split(":")[1].lower()
+                break
+        
+        new_logs.append(f"[{time.strftime('%H:%M:%S')}] Detected Vertical for Video: {vertical}")
+
+        # --- 2. Determine Image Source ---
+        # If user explicitly clicked a VTO result (vto_url passed), use it.
+        # Otherwise, pick best available image based on vertical.
+        
+        target_url = vto_url
+        
+        if not target_url:
+            if vertical == "fashion":
+                # Fashion prefers VTO
+                if product.vto_results:
+                    target_url = product.vto_results[0]["vto_url"]
+                else:
+                    target_url = product.generated_image_url or product.image_url
+            else:
+                # Beauty/Furniture prefer Scene or Original (VTO usually empty)
+                target_url = product.generated_image_url or product.image_url
+
+        if not target_url:
+            raise ValueError("No image available for video generation.")
             
-        if not vto_url:
-            raise ValueError("No VTO image available for video generation.")
-            
-        # Decode VTO Image
+        new_logs.append(f"[{time.strftime('%H:%M:%S')}] Using Image Source: {target_url[:30]}...")
+        update_product(product_id, {"debug_info": new_logs})
+
+        # Decode Image
         mime_type = "image/png" # Default fallback
-        if "base64," in vto_url:
-            header, b64_data = vto_url.split("base64,", 1)
+        img_bytes = None
+        
+        if "base64," in target_url:
+            header, b64_data = target_url.split("base64,", 1)
             img_bytes = base64.b64decode(b64_data)
             # Extract mime from "data:image/jpeg;"
             if "data:" in header and ";" in header:
                 mime_type = header.split("data:")[1].split(";")[0]
         else:
-            # Handle if it's a URL (not supported in this simple demo logic yet, assuming data uri)
-            raise ValueError("VTO URL must be a data URI for now.")
+            # Check if it's a mock URL or actual URL. 
+            # For this demo, we mostly use data URIs. If distinct URL, we'd need to fetch it.
+            # Assuming data URI for now as per current limitation.
+             raise ValueError("Target URL must be a data URI for this demo.")
 
+        # --- 3. Construct Prompt per Vertical ---
+        video_prompt = ""
+        if vertical == "fashion":
+            video_prompt = "Cinematic vertical video (9:16). The subject walks confidently in frame, performs a smooth turn or twirl to showcase the outfit from all angles, and poses. High fashion, detailed textures, natural movement."
+        elif vertical == "furniture":
+            video_prompt = "Cinematic vertical video (9:16). Smooth 360 degree orbital camera movement around the furniture piece. Studio lighting, high resolution, detailed textures, 4k, photorealistic, slow motion."
+        elif vertical == "beauty":
+            video_prompt = "Cinematic vertical video (9:16). Close up, smooth 360 degree orbital camera rotation around the beauty product. Glamour lighting, macro details, high resolution, 4k, photorealistic."
+        else:
+             # Generics
+            video_prompt = "Cinematic vertical video (9:16). Smooth 360 degree camera movement showcasing the product. High resolution, professional lighting."
+
+        new_logs.append(f"[{time.strftime('%H:%M:%S')}] Using Prompt: {video_prompt}")
+        update_product(product_id, {"debug_info": new_logs})
+
+        # --- 4. Call Veo API ---
         video_client = get_us_central_client()
-        
-        video_prompt = "Cinematic vertical video (9:16). The subject walks confidently in frame, performs a smooth turn or twirl to showcase the outfit from all angles, and poses. High fashion, detailed textures, natural movement."
         
         video_source = types.GenerateVideosSource(
             prompt=video_prompt,
@@ -239,36 +282,22 @@ def generate_video_task(product_id: str, vto_url: str):
         update_product(product_id, {"debug_info": new_logs})
         
         # Block and wait for result (safe in background task)
-        # Using manual polling via fetchPredictOperation as per reference implementation
         import google.auth
         from google.auth.transport.requests import Request as AuthRequest
         import requests
         import json
 
         operation_name = vid_operation.name
-        print(f"Operation Name: {operation_name}")
+        # print(f"Operation Name: {operation_name}")
         
         credentials, project_id = google.auth.default()
         if not credentials.valid:
             credentials.refresh(AuthRequest())
             
-        # Poll loop
-        poll_url = f"https://us-central1-aiplatform.googleapis.com/v1/{operation_name}:fetchPredictOperation"
-        
-        # Note: operation_name usually starts with "projects/...", so we just append it to v1/ if it's full path
-        # But SDK might return partial. Let's inspect.
-        # Usually SDK returns full name: projects/.../locations/.../operations/...
-        # The endpoint expects POST to .../models/veo-3.1...:fetchPredictOperation
-        # BUT reference implementation uses:
-        # url = .../models/${videoModel}:fetchPredictOperation
-        # body = { operationName: decodedName }
-        
-        # Correct URL construction based on reference:
+        # Poll loop construction
         location = "us-central1"
-        model_id = "veo-3.1-fast-generate-001" # Or whatever model was used
-        poll_endpoint = f"https://{location}-aiplatform.googleapis.com/v1/projects/{project_id}/locations/{location}/publishers/google/models/{model_id}:fetchPredictOperation"
-        
-        print(f"Polling Endpoint: {poll_endpoint}")
+        model_id_api = "veo-3.1-fast-generate-001" 
+        poll_endpoint = f"https://{location}-aiplatform.googleapis.com/v1/projects/{project_id}/locations/{location}/publishers/google/models/{model_id_api}:fetchPredictOperation"
         
         start_time = time.time()
         timeout = 600 # 10 minutes
@@ -298,25 +327,12 @@ def generate_video_task(product_id: str, vto_url: str):
              raise TimeoutError("Video generation timed out.")
 
         video_url_res = None
-        # Handle Response JSON dict
-        # Structure: op_data['response']['videos'][0]['uri'] or similar
-        print(f"Video Gen Done. Full Response: {json.dumps(op_data, indent=2)}")
-        print(f"Result keys: {op_data.get('response', {}).keys()}")
-        
         response_body = vid_response_data.get("response", {})
-        
-        # LOGGING KEYS TO UI
-        new_logs.append(f"[{time.strftime('%H:%M:%S')}] Veo Response Keys: {list(response_body.keys())}")
-        update_product(product_id, {"debug_info": new_logs})
         
         videos = response_body.get("videos", []) or response_body.get("generatedVideos", []) or response_body.get("predictions", [])
         
         if videos:
             vid_obj = videos[0]
-            
-            new_logs.append(f"[{time.strftime('%H:%M:%S')}] Video Object Keys: {list(vid_obj.keys())}")
-            update_product(product_id, {"debug_info": new_logs})
-
             # Handle URI - likely GCS URI
             if "uri" in vid_obj:
                  video_url_res = vid_obj["uri"]
@@ -335,7 +351,7 @@ def generate_video_task(product_id: str, vto_url: str):
             elif "inlineData" in vid_obj:
                  video_url_res = f"data:video/mp4;base64,{vid_obj['inlineData'].get('data')}"
                  
-        # Fallback to previous logic just in case structure matches SDK
+        # Fallback 
         if not video_url_res and "candidates" in response_body:
              part = response_body["candidates"][0]["content"]["parts"][0]
              if "file_data" in part:
@@ -354,3 +370,4 @@ def generate_video_task(product_id: str, vto_url: str):
         print(f"Video Gen Failed: {e}")
         new_logs = product.debug_info + [f"[{time.strftime('%H:%M:%S')}] Video Gen Failed: {e}"]
         update_product(product_id, {"debug_info": new_logs})
+
