@@ -16,7 +16,7 @@ fashion,bottom_length,enum,"Mini|Midi|Maxi|Above Knee|Knee Length|Ankle|Full Len
 fashion,waist_rise,enum,"High Rise|Mid Rise|Low Rise","Waist rise"
 fashion,fit,enum,"Tight|Regular|Loose|Oversized|Slim|Relaxed","Overall fit"
 fashion,seo_keywords,list,,"List of 5 high-value SEO keywords"
-fashion,dimensions,string,,"Physical dimensions/measurements (e.g. 12\" W x 8\" H x 3\" D) if applicable (especially for accessories or bags)"
+fashion,dimensions,string,,"Physical dimensions (e.g. 12\" W x 8\" H x 3\" D). Parse explicit dims from description first. If missing, infer from keywords (e.g. 'Mini/Clutch' -> 7\"x5\"x2\", 'Medium/Crossbody' -> 10\"x8\"x3\", 'Tote' -> 15\"x12\"x5\"). Fallback to category standard if no context exists."
 beauty,brand,string,,"Brand name"
 beauty,product_line,string,,"Product line or sub-brand"
 beauty,category,enum,"Skincare|Makeup|Fragrance|Haircare|Bath & Body","Main category"
