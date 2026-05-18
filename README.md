@@ -10,7 +10,6 @@ A hybrid Generative AI accelerator showcasing **Product Attribute Extraction**, 
     *   **Gemini 3.1 Flash Lite Preview (`gemini-3.1-flash-lite-preview`)**: Multimodal product metadata extraction, marketing description generation, vertical routing classification, VTO body/size fit analysis, and automated product fidelity evaluation.
     *   **Gemini 3.1 Flash Image Preview (`gemini-3.1-flash-image-preview`)**: High-fidelity generative Virtual Try-On (VTO), Virtual Makeup (Glam) simulation, and creative lifestyle scene generation.
     *   **Veo**: High-fidelity 360-degree video generation for product visualization.
-    *   **Imagen 3**: Advanced image editing and manipulation.
 
 ## Key Workflows
 
