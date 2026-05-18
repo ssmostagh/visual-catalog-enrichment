@@ -193,6 +193,7 @@ def process_product_batch(products: List[Product]):
                                     
                                     # Call VTO
                                     refined_info = (product.description or "") + "\n" + garment_description + "\n" + current_prompt_refinement
+                                    extracted_dims = extracted_metadata.get("dimensions")
                                     vto_img_bytes = vto_service.generate_tryon(
                                         person_bytes=m_data["image"],
                                         outfit_list=outfit_images,
@@ -204,7 +205,8 @@ def process_product_batch(products: List[Product]):
                                         product_info_text=refined_info,
                                         person_mime=m_data["mime"],
                                         outfit_mime=mime_type,
-                                        size_mime="image/png"
+                                        size_mime="image/png",
+                                        item_measurements=extracted_dims
                                     )
                                     
                                     b64_vto = base64.b64encode(vto_img_bytes).decode('utf-8')

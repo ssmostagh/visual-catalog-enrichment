@@ -52,7 +52,8 @@ async def virtual_try_on(
     body_measurements: Optional[str] = Form("{}"), # JSON string
     target_size: Optional[str] = Form("M"),
     outfit_type: Optional[str] = Form("Dress"),
-    product_info: Optional[str] = Form("")
+    product_info: Optional[str] = Form(""),
+    item_measurements: Optional[str] = Form(None)
 ):
     """
     Generate a virtual try-on image.
@@ -81,7 +82,8 @@ async def virtual_try_on(
             product_info_text=product_info,
             person_mime=person_image.content_type or "image/png",
             outfit_mime="image/png", # default for list, can be refined if we track each
-            size_mime=size_guide_image.content_type if size_guide_image else "image/png"
+            size_mime=size_guide_image.content_type if size_guide_image else "image/png",
+            item_measurements=item_measurements
         )
         
         # Return base64 encoded string or raw bytes? 

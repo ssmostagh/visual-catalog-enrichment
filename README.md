@@ -13,7 +13,7 @@ A hybrid Generative AI accelerator showcasing **Product Attribute Extraction**, 
 
 ## Key Workflows
 
-### 1. Visual Catalog Enrichment (Batch)
+### 1. Visual Catalog Enrichment
 Automated processing of product images to generate SEO-ready titles, descriptions, and metadata tags with multi-vertical support.
 *   **Multi-Vertical Support**: Automatically detects and processes **Fashion**, **Beauty**, and **Furniture** products.
 *   **Batch Processing**: Drag-and-drop multiple images for parallel analysis.

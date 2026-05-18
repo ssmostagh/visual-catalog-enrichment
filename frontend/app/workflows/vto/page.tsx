@@ -21,6 +21,7 @@ export default function VtoPage() {
   const [bodyAnalysis, setBodyAnalysis] = useState<BodyAnalysis | null>(null);
   const [sizeRecommendation, setSizeRecommendation] = useState<SizeRecommendation | null>(null);
   const [selectedSize, setSelectedSize] = useState<string>('');
+  const [itemMeasurements, setItemMeasurements] = useState<string>('');
   const outfitType = 'Dress'; 
 
   const handleModelUpload = (images: UploadedImage[]) => {
@@ -152,6 +153,10 @@ export default function VtoPage() {
              formData.append('product_info', productInfo);
         }
 
+        if (itemMeasurements) {
+             formData.append('item_measurements', itemMeasurements);
+        }
+
         const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/vto/try-on`, {
             method: 'POST',
             body: formData,
@@ -171,7 +176,7 @@ export default function VtoPage() {
     } finally {
         setIsLoading(false);
     }
-  }, [modelImage, garments, sizeGuide, bodyAnalysis, selectedSize, productInfo, outfitType, isSizeFitMode]);
+  }, [modelImage, garments, sizeGuide, bodyAnalysis, selectedSize, productInfo, outfitType, isSizeFitMode, itemMeasurements]);
 
   const handleReset = () => {
     setModelImage(null);
@@ -180,6 +185,7 @@ export default function VtoPage() {
     setProductInfo('');
     setBodyAnalysis(null);
     setSizeRecommendation(null);
+    setItemMeasurements('');
     setFinalImage(null);
     setError(null);
     setIsLoading(false);
@@ -330,6 +336,20 @@ export default function VtoPage() {
                   title={isSizeFitMode ? "garment" : "garments"}
                   isMini={true}
                   multiple={!isSizeFitMode}
+                />
+              </div>
+
+              {/* Optional Measurements Input */}
+              <div className="mt-4 mb-2 pt-4 border-t border-gray-100 dark:border-slate-700">
+                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-2">
+                  <Ruler className="w-3.5 h-3.5 text-purple-500"/> Item/Accessory Measurements (Optional)
+                </h3>
+                <input
+                  type="text"
+                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-purple-500 outline-none transition-shadow"
+                  placeholder='e.g., 12" W x 8" H x 3" D or Strap Drop 20"'
+                  value={itemMeasurements}
+                  onChange={(e) => setItemMeasurements(e.target.value)}
                 />
               </div>
 

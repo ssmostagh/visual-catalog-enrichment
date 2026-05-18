@@ -236,6 +236,7 @@ def generate_tryon(
     person_mime: str = "image/png",
     outfit_mime: str = "image/png",
     size_mime: str = "image/png",
+    item_measurements: Optional[str] = None,
 ) -> bytes:
     """
     Generate a virtual try-on using Gemini 3 Image Generation (Prompting).
@@ -253,6 +254,10 @@ def generate_tryon(
         garment_desc = "the fashion garments shown in the reference images described in PRODUCT INFO"
     
     # 2. Construct Prompt
+    measurements_injection = ""
+    if item_measurements:
+        measurements_injection = f"\n    - ITEM PHYSICAL MEASUREMENTS / DIMENSIONS: {item_measurements}. The generated product (especially if it is an accessory, bag, or purse) must be rendered on/with the person in absolute proportion to these physical dimensions relative to the person's height, body scale, and hand/shoulder size. Do not shrink or oversize it."
+
     prompt = f"""
     Generate a high-quality, photorealistic image of the person in the provided image wearing or holding the product shown in the other images. 
     Multiple views, close-ups, or details of the product may be provided; use all of them collectively to accurately reconstruct the item on or with the person.
@@ -265,7 +270,7 @@ def generate_tryon(
 
     INSTRUCTIONS:
     - Retain the person's identity, face, pose, skin tone, and body shape exactly.
-    - Dress them in the garments or have them hold the accessories shown.
+    - Dress them in the garments or have them hold the accessories shown.{measurements_injection}
     - Ensure the garment's color, pattern, texture, and details match the reference images and the GARMENT VISUAL DETAILS above exactly.
     - The garment fit, silhouette, and drape must follow the reference images and the GARMENT VISUAL DETAILS exactly (e.g., loose drape, shift fit, structured, fitted, layered, or flared). If the garment is loose-fitting or a shift dress, it must hang loosely, drape straight down, and billow away from the person's body outline without contouring to the waist or faking a cinched waistline.
     - Do NOT add any imaginary waist seams, belts, cinches, or design alterations that are not present in the reference garment. Keep the fit and drape completely true to the design of the item.
