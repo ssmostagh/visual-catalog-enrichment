@@ -7,7 +7,7 @@ import time
 # User requested "gemini-2.5-flash-image". 
 # We'll use a constant so it's easy to swap.
 # Utilizing "gemini-2.0-flash-exp" as the current proxy for high-speed multimodal generation.
-BACKGROUND_MODEL = "gemini-2.0-flash-exp" 
+BACKGROUND_MODEL = "gemini-3.1-flash-image-preview"
 PROJECT_ID = os.getenv("GOOGLE_CLOUD_PROJECT")
 LOCATION_GLOBAL = os.getenv("GOOGLE_PREVIEW_REGION", "global")
 
@@ -62,7 +62,7 @@ def generate_scene(
             model=BACKGROUND_MODEL,
             contents=[
                 Part.from_bytes(data=image_bytes, mime_type=mime_type),
-                prompt
+                Part.from_text(text=prompt)
             ],
             config=GenerateContentConfig(
                 temperature=0.5,
@@ -72,12 +72,22 @@ def generate_scene(
         
         # Extract image
         if response.candidates:
-             for cand in response.candidates:
-                 if cand.content and cand.content.parts:
-                     for part in cand.content.parts:
-                         if part.inline_data and part.inline_data.data:
-                             return part.inline_data.data
-                             
+            for cand in response.candidates:
+                if cand.content and cand.content.parts:
+                    for part in cand.content.parts:
+                        try:
+                            image_obj = part.as_image()
+                            if image_obj:
+                                import io
+                                buffer = io.BytesIO()
+                                image_obj.save(buffer, format="JPEG")
+                                return buffer.getvalue()
+                        except Exception:
+                            pass
+                            
+                        if part.inline_data and part.inline_data.data:
+                            return part.inline_data.data
+                            
         raise RuntimeError("No image returned from Gemini.")
         
     except Exception as e:

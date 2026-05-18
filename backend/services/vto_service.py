@@ -3,7 +3,7 @@ import json
 import base64
 from typing import List, Dict, Optional, Tuple, Any
 from google import genai
-from google.genai.types import GenerateContentConfig, Modality, Part
+from google.genai.types import GenerateContentConfig, Modality, Part, ImageConfig
 from pydantic import BaseModel
 
 # ====================================================
@@ -16,32 +16,23 @@ PROJECT_ID = os.getenv("GOOGLE_CLOUD_PROJECT", "mostaghim-llm")
 LOCATION_US_CENTRAL = os.getenv("GOOGLE_CLOUD_REGION", "us-central1")
 LOCATION_GLOBAL = os.getenv("GOOGLE_PREVIEW_REGION", "global")
 
-ANALYSIS_MODEL = "gemini-3-flash-preview"       # Requires GLOBAL
-VTO_MODEL_PREVIEW = "gemini-3-pro-image-preview" # Requires GLOBAL
-VTO_MODEL_PROD = "virtual-try-on-001"           # Requires US-CENTRAL1
-
-_client_global: Optional[genai.Client] = None
-_client_us_central: Optional[genai.Client] = None
+ANALYSIS_MODEL = "gemini-3.1-flash-lite-preview"
+VTO_MODEL_PREVIEW = "gemini-3.1-flash-image-preview"
+VTO_MODEL_PROD = "gemini-3.1-flash-image-preview"
 
 def get_global_client() -> genai.Client:
-    global _client_global
-    if _client_global is None:
-        _client_global = genai.Client(
-            vertexai=True,
-            project=PROJECT_ID,
-            location=LOCATION_GLOBAL,
-        )
-    return _client_global
+    return genai.Client(
+        vertexai=True,
+        project=PROJECT_ID,
+        location=LOCATION_GLOBAL,
+    )
 
 def get_us_central_client() -> genai.Client:
-    global _client_us_central
-    if _client_us_central is None:
-        _client_us_central = genai.Client(
-            vertexai=True,
-            project=PROJECT_ID,
-            location=LOCATION_US_CENTRAL,
-        )
-    return _client_us_central
+    return genai.Client(
+        vertexai=True,
+        project=PROJECT_ID,
+        location=LOCATION_US_CENTRAL,
+    )
 
 # For backward compatibility if other services import these
 get_flash_client = get_global_client
@@ -235,12 +226,13 @@ def generate_garment_description(
 
 def generate_tryon(
     person_bytes: bytes,
-    outfit_bytes: bytes,
+    outfit_list: List[bytes],
     sizeguide_bytes: bytes, # unused in gen mode but kept for signature
     body_measurements_json: Dict[str, Any],
     target_size: str,
     outfit_type: str,
     product_info_text: str = "",
+    specific_instructions: str = "",
     person_mime: str = "image/png",
     outfit_mime: str = "image/png",
     size_mime: str = "image/png",
@@ -250,40 +242,50 @@ def generate_tryon(
     """
     import time
     
-    # 1. Get Garment Description if product_info_text is sparse
-    garment_desc = "fashion garment"
-    if len(product_info_text) > 20:
-        garment_desc = product_info_text
+    # 1. Get Garment Description dynamically if product info is sparse, otherwise use product info
+    if not product_info_text or len(product_info_text.strip()) < 5:
+        descriptions = []
+        for idx, out_bytes in enumerate(outfit_list):
+            desc = generate_garment_description(out_bytes, outfit_mime)
+            descriptions.append(desc)
+        garment_desc = " and ".join(descriptions) if descriptions else "the fashion garments shown in the images"
     else:
-        # Generate on the fly if needed (though batch pipeline usually provides it)
-        # We will re-generate to ensure it's visually descriptive for image gen
-        print("Generating fresh garment description for prompt...")
-        garment_desc = generate_garment_description(outfit_bytes, outfit_mime)
+        garment_desc = "the fashion garments shown in the reference images described in PRODUCT INFO"
     
     # 2. Construct Prompt
-    # We provide the Person Image and Garment Image as inputs.
     prompt = f"""
-    Generate a high-quality, photorealistic image of the person in the provided image wearing the garment shown in the second image.
+    Generate a high-quality, photorealistic image of the person in the provided image wearing or holding the product shown in the other images. 
+    Multiple views, close-ups, or details of the product may be provided; use all of them collectively to accurately reconstruct the item on or with the person.
 
-    GARMENT DESCRIPTION:
+    GARMENT VISUAL DETAILS:
     {garment_desc}
 
+    PRODUCT INFO:
+    {product_info_text}
+
     INSTRUCTIONS:
-    - Retain the person's identity, pose, skin tone, and body shape exactly.
-    - Dress them in the described garment.
-    - Ensure the fit corresponds to size {target_size}.
+    - Retain the person's identity, face, pose, skin tone, and body shape exactly.
+    - Dress them in the garments or have them hold the accessories shown.
+    - Ensure the garment's color, pattern, texture, and details match the reference images and the GARMENT VISUAL DETAILS above exactly.
+    - The garment fit, silhouette, and drape must follow the reference images and the GARMENT VISUAL DETAILS exactly (e.g., loose drape, shift fit, structured, fitted, layered, or flared). If the garment is loose-fitting or a shift dress, it must hang loosely, drape straight down, and billow away from the person's body outline without contouring to the waist or faking a cinched waistline.
+    - Do NOT add any imaginary waist seams, belts, cinches, or design alterations that are not present in the reference garment. Keep the fit and drape completely true to the design of the item.
+    {specific_instructions}
+    - If a belt is shown, wear it on the waist over the pants.
     - The lighting and background should match the original person's photo.
+    - Do not introduce extra limbs, accessories, layers, or design hallucinations.
     - Output a realistic fashion photography shot.
     """
 
     person_part = Part.from_bytes(data=person_bytes, mime_type=person_mime)
-    outfit_part = Part.from_bytes(data=outfit_bytes, mime_type=outfit_mime)
     
     contents = [
         person_part,
-        outfit_part,
-        prompt,
     ]
+    
+    for out_bytes in outfit_list:
+        contents.append(Part.from_bytes(data=out_bytes, mime_type=outfit_mime))
+        
+    contents.append(Part.from_text(text=prompt))
 
     client = get_global_client() # Preview models are global
     t0 = time.time()
@@ -297,6 +299,9 @@ def generate_tryon(
             config=GenerateContentConfig(
                 temperature=0.5,
                 response_modalities=[Modality.IMAGE],
+                image_config=ImageConfig(
+                    aspect_ratio="3:4"
+                )
             ),
         )
         print(f"Generative VTO success in {time.time() - t0:.2f}s")
@@ -345,11 +350,21 @@ def _strip_md_fence(text: str) -> str:
     return t
 
 def _extract_image_bytes(response) -> bytes:
-    """Return first inline_data image bytes from a Gemini response."""
+    """Return first inline_data image bytes or as_image() bytes from a Gemini response."""
     if response.candidates:
         for cand in response.candidates:
             if cand.content and cand.content.parts:
                 for part in cand.content.parts:
+                    try:
+                        image_obj = part.as_image()
+                        if image_obj:
+                            import io
+                            buffer = io.BytesIO()
+                            image_obj.save(buffer, format="JPEG")
+                            return buffer.getvalue()
+                    except Exception:
+                        pass
+                        
                     if part.inline_data and part.inline_data.data:
                         return part.inline_data.data
     raise RuntimeError("No image inline_data found in Gemini response")

@@ -1,4 +1,5 @@
-from fastapi import APIRouter, BackgroundTasks, UploadFile, File, Form
+from fastapi import APIRouter, BackgroundTasks, UploadFile, File, Form, HTTPException
+from typing import List, Optional
 import time
 import base64
 from services.catalog_service import get_all_products, update_product, Product, add_batch_model, get_batch_models, remove_batch_model, set_batch_model_analysis
@@ -55,29 +56,37 @@ def list_products():
 
 @router.post("/products")
 async def create_product(
-    file: UploadFile = File(...), 
+    files: Optional[List[UploadFile]] = File(None), 
+    file: Optional[UploadFile] = File(None),
     name: str = Form(...), 
     description: str = Form(...),
     sku: str = Form(...)
 ):
     """
-    Upload a single product for the demo.
+    Upload a product with one or more images for the demo.
     """
-    # In a real app, upload to GCS. Here we'll read bytes and store base64 for demo simplicity (mock url).
-    contents = await file.read()
-    # Mock URL - in real app this is a GCS link
-    # We will just use a placeholder or data URI if small enough, but let's stick to a mock GCS url pattern/placeholder
-    # actually, for the frontend to render it, we need real data.
-    # Let's return a data URI for the frontend to render immediately.
-    encoded = base64.b64encode(contents).decode("utf-8")
-    data_uri = f"data:{file.content_type};base64,{encoded}"
+    all_files = []
+    if files:
+        all_files.extend(files)
+    if file:
+        all_files.append(file)
+        
+    if not all_files:
+        raise HTTPException(status_code=422, detail="At least one file is required")
+        
+    data_uris = []
+    for f in all_files:
+        contents = await f.read()
+        encoded = base64.b64encode(contents).decode("utf-8")
+        data_uri = f"data:{f.content_type};base64,{encoded}"
+        data_uris.append(data_uri)
     
     new_product = Product(
         id=str(int(time.time())),
         sku=sku,
         name=name,
         description=description,
-        image_url=data_uri, # Storing Data URI for local demo rendering
+        image_urls=data_uris, 
         tags=[],
         debug_info=["[Init] Product created."],
         status="pending"

@@ -6,15 +6,21 @@ class Product(BaseModel):
     sku: str
     name: str
     description: str
-    image_url: str
+    image_urls: List[str] = []
     tags: List[str] = []
     generated_image_url: Optional[str] = None
     vto_image_url: Optional[str] = None # Deprecated, keeping for backward compat
     vto_results: List[Dict[str, str]] = [] # List of { model_id, model_url, vto_url }
     video_url: Optional[str] = None # Veo video URL or base64
+    fidelity_score: Optional[float] = None # 0.0 to 1.0 Gecko score
+    fidelity_report: Optional[Dict] = None # Detailed rubric results
     debug_info: List[str] = [] # Real-time debug logs
     status: str = "pending"  # pending, processing, completed
     metadata: Optional[Dict] = {}
+
+    @property
+    def image_url(self) -> str:
+        return self.image_urls[0] if self.image_urls else ""
 
 # Mock Data
 MOCK_PRODUCTS = []

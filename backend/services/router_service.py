@@ -5,7 +5,7 @@ from google.genai.types import GenerateContentConfig, Modality, Part
 import os
 
 # Config
-ROUTER_MODEL = "gemini-2.0-flash-exp" # Fast, multimodal routing
+ROUTER_MODEL = "gemini-3.1-flash-lite-preview"
 PROJECT_ID = os.getenv("GOOGLE_CLOUD_PROJECT")
 LOCATION = os.getenv("GOOGLE_CLOUD_REGION", "us-central1")
 

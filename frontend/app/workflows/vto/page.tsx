@@ -32,11 +32,7 @@ export default function VtoPage() {
   };
 
   const handleGarmentUpload = (images: UploadedImage[]) => {
-    if (isSizeFitMode) {
-      setGarments(images.slice(0, 1));
-    } else {
-      setGarments((prev) => [...prev, ...images]);
-    }
+    setGarments((prev) => [...prev, ...images]);
     setFinalImage(null);
     setError(null);
   };
@@ -61,7 +57,7 @@ export default function VtoPage() {
       const formData = new FormData();
       formData.append('person_image', modelImage.file);
 
-      const response = await fetch('http://localhost:8000/api/vto/analyze-body', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/vto/analyze-body`, {
         method: 'POST',
         body: formData,
       });
@@ -96,7 +92,7 @@ export default function VtoPage() {
     
     try {
       const sizes = availableSizesString.split(',').map(s => s.trim());
-      const response = await fetch('http://localhost:8000/api/vto/recommend-size', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/vto/recommend-size`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -141,7 +137,9 @@ export default function VtoPage() {
     try {
         const formData = new FormData();
         formData.append('person_image', modelImage.file);
-        formData.append('garment_image', garments[0].file); // Backend currently handles 1 garment for try-on? Let's check router.
+        garments.forEach((g) => {
+            formData.append('garment_images', g.file);
+        });
         // The ROUTER defines: person_image, garment_image, size_guide_image etc.
         // It seems the backend logic we ported focuses on the Size Fit flow extensively.
         // Let's support the Size Fit flow primarily as it matches the backend router signature.
@@ -152,18 +150,9 @@ export default function VtoPage() {
              formData.append('target_size', selectedSize);
              formData.append('outfit_type', outfitType);
              formData.append('product_info', productInfo);
-        } else {
-            // If standard flow isn't fully supported by backend router yet (router expects all fields),
-            // we might need to mock or adjust.
-            // Looking at router: try-on expects size_guide_image, etc.
-            // So we strictly support Size Fit mode for this demo integration or mock missing data.
-            // Let's auto-enable size fit mode or warn.
-            alert("Please enable Size & Fit Analysis for this demo backend.");
-            setIsLoading(false);
-            return; 
         }
 
-        const response = await fetch('http://localhost:8000/api/vto/try-on', {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/vto/try-on`, {
             method: 'POST',
             body: formData,
         });
@@ -399,16 +388,17 @@ export default function VtoPage() {
           </div>
 
           {/* Output Section */}
-          <div className="flex flex-col">
-            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+          <div className="flex-grow bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 flex flex-col min-h-[500px] lg:min-h-full relative overflow-hidden">
+            {/* Grid Pattern Background */}
+            <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05] pointer-events-none" 
+                style={{ backgroundImage: 'radial-gradient(#6366f1 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
+            </div>
+
+            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2 relative z-10">
                 <Sparkles className="w-5 h-5 text-yellow-500"/> 3. See The Result
             </h2>
-            <div className="flex-grow bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 flex items-center justify-center min-h-[500px] lg:min-h-full p-4 relative overflow-hidden">
-                {/* Grid Pattern Background */}
-                <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05]" 
-                    style={{ backgroundImage: 'radial-gradient(#6366f1 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
-                </div>
 
+            <div className="flex-grow flex items-center justify-center relative z-10">
               {isLoading ? (
                 <div className="text-center z-10">
                   <div className="relative">

@@ -106,13 +106,12 @@ export default function GlamPage() {
 
     try {
       const prompt = generatePrompt();
-      const fd = new FormData();
-      fd.append("image", originalImage);
-      fd.append("prompt", prompt);
-
-      const res = await fetch("http://localhost:8000/api/glam/apply", {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/glam/apply`, {
         method: "POST",
-        body: fd
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ image: originalImage, prompt })
       });
 
       if (!res.ok) throw new Error("Backend API failed");

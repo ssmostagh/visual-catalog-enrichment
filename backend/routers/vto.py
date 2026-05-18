@@ -47,11 +47,11 @@ async def recommend_size(request: SizeRecommendationRequest):
 @router.post("/try-on")
 async def virtual_try_on(
     person_image: UploadFile = File(...),
-    garment_image: UploadFile = File(...),
-    size_guide_image: UploadFile = File(...),
-    body_measurements: str = Form(...), # JSON string
-    target_size: str = Form(...),
-    outfit_type: str = Form(...),
+    garment_images: List[UploadFile] = File(...),
+    size_guide_image: Optional[UploadFile] = File(None),
+    body_measurements: Optional[str] = Form("{}"), # JSON string
+    target_size: Optional[str] = Form("M"),
+    outfit_type: Optional[str] = Form("Dress"),
     product_info: Optional[str] = Form("")
 ):
     """
@@ -59,25 +59,29 @@ async def virtual_try_on(
     """
     try:
         person_bytes = await person_image.read()
-        garment_bytes = await garment_image.read()
-        sizeguide_bytes = await size_guide_image.read()
+        
+        garments_bytes = []
+        for g in garment_images:
+             garments_bytes.append(await g.read())
+             
+        sizeguide_bytes = await size_guide_image.read() if size_guide_image else b""
         
         try:
-            body_meas = json.loads(body_measurements)
+            body_meas = json.loads(body_measurements) if body_measurements else {}
         except json.JSONDecodeError:
             raise HTTPException(status_code=400, detail="Invalid JSON for body_measurements")
 
         result_bytes = vto_service.generate_tryon(
             person_bytes=person_bytes,
-            outfit_bytes=garment_bytes,
+            outfit_list=garments_bytes,
             sizeguide_bytes=sizeguide_bytes,
             body_measurements_json=body_meas,
             target_size=target_size,
             outfit_type=outfit_type,
             product_info_text=product_info,
             person_mime=person_image.content_type or "image/png",
-            outfit_mime=garment_image.content_type or "image/png",
-            size_mime=size_guide_image.content_type or "image/png"
+            outfit_mime="image/png", # default for list, can be refined if we track each
+            size_mime=size_guide_image.content_type if size_guide_image else "image/png"
         )
         
         # Return base64 encoded string or raw bytes? 

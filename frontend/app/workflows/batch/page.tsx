@@ -8,10 +8,13 @@ type Product = {
   sku: string;
   name: string;
   description: string;
-  image_url: string;
+  image_url?: string;
+  image_urls: string[];
   generated_image_url?: string;
   vto_results?: { model_id: string; model_url: string; vto_url: string }[];
   video_url?: string;
+  fidelity_score?: number;
+  fidelity_report?: Record<string, any>;
   tags: string[];
   debug_info?: string[];
   metadata?: Record<string, any>;
@@ -23,7 +26,7 @@ export default function PipelinePage() {
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
 
   // Upload Form State
-  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadFiles, setUploadFiles] = useState<File[]>([]);
   const [uploadName, setUploadName] = useState("");
   const [uploadDesc, setUploadDesc] = useState("");
   const [uploadSku, setUploadSku] = useState("");
@@ -39,10 +42,11 @@ export default function PipelinePage() {
   // Debug & Detail State
   const [debugProductId, setDebugProductId] = useState<string | null>(null);
   const [viewLogProductId, setViewLogProductId] = useState<string | null>(null);
+  const [confirmRerunProductId, setConfirmRerunProductId] = useState<string | null>(null);
 
   const checkModelStatus = async () => {
     try {
-      const res = await fetch("http://localhost:8000/api/batch/models");
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/batch/models`);
       const data = await res.json();
       setModels(data);
     } catch (e) {
@@ -52,7 +56,7 @@ export default function PipelinePage() {
 
   const fetchProducts = async () => {
     try {
-      const res = await fetch("http://localhost:8000/api/batch/products");
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/batch/products`);
       const data = await res.json();
       setProducts(data);
     } catch (e) {
@@ -65,7 +69,7 @@ export default function PipelinePage() {
     checkModelStatus();
 
     // Only poll if NO modals are open (but allow polling for Debug Log view)
-    const shouldPoll = !isUploadModalOpen && !isModelModalOpen && !debugProductId;
+    const shouldPoll = !isUploadModalOpen && !isModelModalOpen && !debugProductId && !confirmRerunProductId;
 
     let interval: NodeJS.Timeout | null = null;
 
@@ -82,6 +86,7 @@ export default function PipelinePage() {
         setIsModelModalOpen(false);
         setDebugProductId(null);
         setViewLogProductId(null);
+        setConfirmRerunProductId(null);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -90,11 +95,11 @@ export default function PipelinePage() {
       if (interval) clearInterval(interval);
       window.removeEventListener("keydown", handleKeyDown);
     }
-  }, [isUploadModalOpen, isModelModalOpen, debugProductId, viewLogProductId]);
+  }, [isUploadModalOpen, isModelModalOpen, debugProductId, viewLogProductId, confirmRerunProductId]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setUploadFile(e.target.files[0]);
+    if (e.target.files) {
+      setUploadFiles(Array.from(e.target.files));
     }
   };
 
@@ -107,7 +112,7 @@ export default function PipelinePage() {
         await Promise.all(files.map(async (file) => {
           const fd = new FormData();
           fd.append("file", file);
-          await fetch("http://localhost:8000/api/batch/models", { method: "POST", body: fd });
+          await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/batch/models`, { method: "POST", body: fd });
         }));
 
         checkModelStatus(); // Refresh list
@@ -122,7 +127,7 @@ export default function PipelinePage() {
 
   const handleDeleteModel = async (id: string) => {
     try {
-      await fetch(`http://localhost:8000/api/batch/models/${id}`, { method: "DELETE" });
+      await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/batch/models/${id}`, { method: "DELETE" });
       checkModelStatus();
     } catch (e) {
       alert("Failed to delete model");
@@ -131,23 +136,25 @@ export default function PipelinePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!uploadFile) return;
+    if (uploadFiles.length === 0) return;
 
     setIsSubmitting(true);
     const formData = new FormData();
-    formData.append("file", uploadFile);
+    uploadFiles.forEach((file) => {
+      formData.append("files", file);
+    });
     formData.append("name", uploadName);
     formData.append("description", uploadDesc);
     formData.append("sku", uploadSku || `SKU-${Math.floor(Math.random() * 1000)}`);
 
     try {
-      await fetch("http://localhost:8000/api/batch/products", {
+      await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/batch/products`, {
         method: "POST",
         body: formData,
       });
       setIsUploadModalOpen(false);
       // Reset form
-      setUploadFile(null);
+      setUploadFiles([]);
       setUploadName("");
       setUploadDesc("");
       setUploadSku("");
@@ -163,7 +170,7 @@ export default function PipelinePage() {
     try {
       // Optimistic update
       setProducts(products.map(p => p.id === id ? { ...p, status: "processing" } : p));
-      await fetch(`http://localhost:8000/api/batch/enrich/${id}`, { method: "POST" });
+      await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/batch/enrich/${id}`, { method: "POST" });
     } catch (e) {
       console.error("Enrichment trigger failed", e);
     }
@@ -183,7 +190,7 @@ export default function PipelinePage() {
         </div>
         <div className="flex gap-3">
           <button
-            onClick={() => window.open("http://localhost:8000/api/batch/export/csv", "_blank")}
+            onClick={() => window.open(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/batch/export/csv`, "_blank")}
             className="bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 px-6 py-3 rounded-full font-semibold flex items-center gap-2 transition-all"
           >
             <Layers className="w-5 h-5" /> Export CSV
@@ -283,17 +290,20 @@ export default function PipelinePage() {
               {/* Image Drop Area */}
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-xl h-48 flex flex-col items-center justify-center cursor-pointer transition-colors ${uploadFile ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' : 'border-slate-300 dark:border-slate-700 hover:border-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800'}`}
+                className={`border-2 border-dashed rounded-xl h-48 flex flex-col items-center justify-center cursor-pointer transition-colors ${uploadFiles.length > 0 ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' : 'border-slate-300 dark:border-slate-700 hover:border-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800'}`}
               >
-                {uploadFile ? (
+                {uploadFiles.length > 0 ? (
                   <div className="text-center">
                     <ImageIcon className="w-8 h-8 text-blue-500 mx-auto mb-2" />
-                    <p className="text-sm font-semibold text-blue-600">{uploadFile.name}</p>
+                    <p className="text-sm font-semibold text-blue-600">{uploadFiles.length} files selected</p>
+                    <div className="text-xs text-slate-500 max-h-12 overflow-y-auto px-2">
+                      {uploadFiles.map(f => f.name).join(", ")}
+                    </div>
                   </div>
                 ) : (
                   <div className="text-center text-slate-400">
                     <Upload className="w-8 h-8 mx-auto mb-2" />
-                    <p className="text-sm">Click to upload product image</p>
+                    <p className="text-sm">Click to upload product images (multiple allowed)</p>
                   </div>
                 )}
                 <input
@@ -302,6 +312,7 @@ export default function PipelinePage() {
                   onChange={handleFileSelect}
                   className="hidden"
                   accept="image/*"
+                  multiple
                 />
               </div>
 
@@ -320,14 +331,14 @@ export default function PipelinePage() {
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!uploadFile) return alert("Please upload an image first.");
+                        if (uploadFiles.length === 0) return alert("Please upload an image first.");
                         const btn = document.getElementById('gen-desc-btn');
                         if (btn) btn.innerText = "Generating...";
 
                         const fd = new FormData();
-                        fd.append("file", uploadFile);
+                        fd.append("file", uploadFiles[0]); // Use first file for description
                         try {
-                          const res = await fetch("http://localhost:8000/api/batch/generate-description", { method: "POST", body: fd });
+                          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/batch/generate-description`, { method: "POST", body: fd });
                           if (!res.ok) throw new Error("Failed");
                           const json = await res.json();
                           setUploadDesc(json.description);
@@ -385,7 +396,7 @@ export default function PipelinePage() {
                 onClick={() => setDebugProductId(p.id)}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.generated_image_url || p.image_url} alt={p.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <img src={p.generated_image_url || p.image_urls?.[0]} alt={p.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
 
                 {/* VTO Overlay if exists */}
                 {p.vto_results && p.vto_results.length > 0 && (
@@ -394,7 +405,7 @@ export default function PipelinePage() {
                   </div>
                 )}
                 {/* Scene Overlay if generated background */}
-                {(!p.vto_results || p.vto_results.length === 0) && p.generated_image_url && p.generated_image_url !== p.image_url && (
+                {(!p.vto_results || p.vto_results.length === 0) && p.generated_image_url && p.generated_image_url !== p.image_urls?.[0] && (
                   <div className="absolute top-2 right-2 bg-indigo-600/80 backdrop-blur-sm rounded-lg p-2 text-white/90 text-[10px] font-bold z-10 flex items-center gap-1">
                     <Sparkles className="w-3 h-3" /> Scene Ready
                   </div>
@@ -407,8 +418,17 @@ export default function PipelinePage() {
                     <h2 className="text-xl font-bold cursor-pointer hover:text-blue-500" onClick={() => setDebugProductId(p.id)}>{p.name}</h2>
                     <p className="text-sm font-mono text-slate-400">{p.sku}</p>
                   </div>
-                  {/* Status Badge */}
+                  {/* Status & Fidelity Badges */}
                   <div className="flex items-center gap-2">
+                    {p.fidelity_score !== undefined && (
+                      <div className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase border ${
+                        p.fidelity_score >= 0.7 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20' :
+                        p.fidelity_score >= 0.5 ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20' :
+                        'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20'
+                      }`}>
+                        Fidelity: {(p.fidelity_score * 100).toFixed(0)}%
+                      </div>
+                    )}
                     <div className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2 ${p.status === 'completed' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
                       p.status === 'processing' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
                         'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
@@ -504,11 +524,7 @@ export default function PipelinePage() {
                       <button onClick={() => setDebugProductId(p.id)} className="w-full text-xs text-blue-500 hover:underline mt-2">View Details</button>
 
                       <button
-                        onClick={() => {
-                          if (confirm("Rerun the enrichment pipeline? This will overwrite current results.")) {
-                            enrichItem(p.id);
-                          }
-                        }}
+                        onClick={() => setConfirmRerunProductId(p.id)}
                         className="mt-4 text-[10px] uppercase font-bold tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center justify-center gap-1 w-full transition-colors"
                       >
                         <RefreshCw className="w-3 h-3" /> Rerun Pipeline
@@ -529,6 +545,35 @@ export default function PipelinePage() {
           </div>
         )}
       </div>
+
+      {/* Rerun Pipeline Confirmation Modal */}
+      {confirmRerunProductId && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-slate-900 p-8 rounded-2xl shadow-2xl w-full max-w-md border border-slate-200 dark:border-slate-800 relative text-center animate-in fade-in zoom-in duration-200">
+            <h3 className="text-xl font-bold mb-3 text-slate-900 dark:text-white">Rerun Enrichment Pipeline?</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+              This will overwrite current results and regenerate tags, descriptions, and scene images for this product.
+            </p>
+            <div className="flex gap-4 justify-center">
+              <button
+                onClick={() => setConfirmRerunProductId(null)}
+                className="flex-1 px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  enrichItem(confirmRerunProductId);
+                  setConfirmRerunProductId(null);
+                }}
+                className="flex-1 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 transition-all flex items-center justify-center gap-2"
+              >
+                <RefreshCw className="w-4 h-4" /> Rerun
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Debug Log Modal */}
       {viewLogProductId && (
@@ -554,10 +599,10 @@ export default function PipelinePage() {
 
         const DetailModal = ({ product }: { product: Product }) => {
           const [activeImage, setActiveImage] = useState(() => {
-            if (product.generated_image_url && product.generated_image_url !== product.image_url) {
+            if (product.generated_image_url && product.generated_image_url !== product.image_urls?.[0]) {
               return product.generated_image_url;
             }
-            return product.image_url;
+            return product.image_urls?.[0] || "";
           });
           const activeVto = product.vto_results?.find(r => r.vto_url === activeImage);
           const [isVideoGenerating, setIsVideoGenerating] = useState(false);
@@ -567,7 +612,7 @@ export default function PipelinePage() {
             const fd = new FormData();
             const form = e.target;
             const formData = new FormData(form);
-            await fetch(`http://localhost:8000/api/batch/products/${product.id}`, { method: "PUT", body: formData });
+            await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/batch/products/${product.id}`, { method: "PUT", body: formData });
             fetchProducts();
             setDebugProductId(null);
           };
@@ -576,7 +621,7 @@ export default function PipelinePage() {
             if (!activeVto) return;
             setIsVideoGenerating(true);
             try {
-              await fetch(`http://localhost:8000/api/batch/products/${product.id}/video`, {
+              await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/batch/products/${product.id}/video`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ vto_url: activeVto.vto_url })
@@ -630,15 +675,15 @@ export default function PipelinePage() {
                       <div className="flex flex-wrap gap-3">
                         {/* Original */}
                         <div
-                          onClick={() => setActiveImage(product.image_url)}
-                          className={`w-20 aspect-[3/4] rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${activeImage === product.image_url ? 'border-blue-500 ring-2 ring-blue-500/30' : 'border-slate-200 dark:border-slate-700 hover:border-blue-300'}`}
+                          onClick={() => setActiveImage(product.image_urls?.[0] || "")}
+                          className={`w-20 aspect-[3/4] rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${activeImage === product.image_urls?.[0] ? 'border-blue-500 ring-2 ring-blue-500/30' : 'border-slate-200 dark:border-slate-700 hover:border-blue-300'}`}
                         >
-                          <img src={product.image_url} className="w-full h-full object-cover" />
+                          <img src={product.image_urls?.[0]} className="w-full h-full object-cover" />
                           <div className="text-[9px] text-center bg-slate-100 dark:bg-slate-800 text-slate-500 py-0.5">Original</div>
                         </div>
 
                         {/* Generated Scene (Only if different) */}
-                        {product.generated_image_url && product.generated_image_url !== product.image_url && (
+                        {product.generated_image_url && product.generated_image_url !== product.image_urls?.[0] && (
                           <div
                             onClick={() => setActiveImage(product.generated_image_url!)}
                             className={`w-20 aspect-[3/4] rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${activeImage === product.generated_image_url ? 'border-indigo-500 ring-2 ring-indigo-500/30' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-300'}`}
@@ -703,6 +748,53 @@ export default function PipelinePage() {
                         </a>
                       </div>
                     </form>
+
+                    {/* Fidelity Analysis */}
+                    {product.fidelity_score !== undefined && (
+                      <div className="bg-slate-50 dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700">
+                        <div className="flex justify-between items-center mb-4">
+                          <h4 className="font-bold text-sm text-slate-500 uppercase flex items-center gap-2">
+                            <Sparkles className="w-4 h-4 text-indigo-500" /> Fidelity Analysis
+                          </h4>
+                          <span className={`px-3 py-1 rounded-full text-sm font-bold ${
+                            product.fidelity_score >= 0.7 ? 'bg-emerald-100 text-emerald-700' :
+                            product.fidelity_score >= 0.5 ? 'bg-amber-100 text-amber-700' :
+                            'bg-rose-100 text-rose-700'
+                          }`}>
+                            {(product.fidelity_score * 100).toFixed(0)}% Match
+                          </span>
+                        </div>
+
+                        {product.fidelity_report?.verdicts && (
+                          <div className="space-y-3">
+                            {Object.entries(product.fidelity_report.verdicts).map(([key, data]: [string, any]) => (
+                              <div key={key} className="space-y-1">
+                                <div className="flex justify-between text-xs font-bold capitalize">
+                                  <span>{key}</span>
+                                  <span className={data.score >= 0.7 ? 'text-emerald-600' : 'text-amber-600'}>
+                                    {Math.round(data.score * 100)}%
+                                  </span>
+                                </div>
+                                <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                  <div 
+                                    className={`h-full transition-all ${data.score >= 0.7 ? 'bg-emerald-500' : 'bg-amber-500'}`}
+                                    style={{ width: `${data.score * 100}%` }}
+                                  />
+                                </div>
+                                {data.comment && <p className="text-[10px] text-slate-500 leading-tight italic mt-1">{data.comment}</p>}
+                              </div>
+                            ))}
+                            
+                            {product.fidelity_report.refinement_suggestion && (
+                              <div className="mt-4 p-3 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg border border-indigo-100 dark:border-indigo-800/50">
+                                <span className="text-[10px] font-bold text-indigo-500 uppercase block mb-1">Refinement Suggestion</span>
+                                <p className="text-xs text-indigo-700 dark:text-indigo-300">{product.fidelity_report.refinement_suggestion}</p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Metadata View */}
                     <div className="bg-slate-50 dark:bg-slate-800 rounded-xl p-4 mt-6">
