@@ -82,7 +82,7 @@ export default function GlamPage() {
       return "Subtly enhance facial features, smooth skin, maintain exact skin tone.";
     }
 
-    return `Photorealistic portrait. ${parts.join(' and ')}. Natural, realistic makeup matching hex codes. CRITICAL: Maintain exact skin tone and complexion. Do NOT alter features/geometry.`;
+    return `Photorealistic portrait. ${parts.join(' and ')}. The makeup must look like a translucent glaze that blends harmoniously with the subject's natural skin tone. CRITICAL: Maintain the exact skin tone and complexion. The makeup must NEVER look chalky, ashy, pasty, or like a flat opaque paint layer. On darker skin tones, ensure pastel or light shades blend seamlessly and warm up naturally to match the skin's undertones. Do NOT alter facial features or geometry.`;
   }, [makeupOptions]);
 
   const handleImageUpload = (base64Image: string) => {
