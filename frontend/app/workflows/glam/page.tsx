@@ -74,7 +74,7 @@ export default function GlamPage() {
 
     if (makeupOptions.blush) {
       const finishDesc = getFinishDescription(makeupOptions.blush.finish, 'blush');
-      parts.push(`apply ${makeupOptions.blush.name} blush (hex: ${makeupOptions.blush.hex}) ${finishDesc} strictly to upper cheekbones. Symmetrical, soft diffuse edge. NOT on jawline.`);
+      parts.push(`apply an EXTREMELY sheer, subtle, whisper-light wash of ${makeupOptions.blush.name} blush (hex: ${makeupOptions.blush.hex}) ${finishDesc} strictly to the upper cheekbones. It must be a highly translucent, barely-there soft cheek stain that seamlessly blends with the cheeks, maintaining natural skin texture underneath. Symmetrical, soft diffuse edge, absolutely NO heavy paint or high-opacity color patches`);
     }
 
     if (parts.length === 0) {
