@@ -74,7 +74,7 @@ export default function GlamPage() {
 
     if (makeupOptions.blush) {
       const finishDesc = getFinishDescription(makeupOptions.blush.finish, 'blush');
-      parts.push(`apply an EXTREMELY sheer, subtle, whisper-light wash of ${makeupOptions.blush.name} blush (hex: ${makeupOptions.blush.hex}) ${finishDesc} strictly to the upper cheekbones. It must be a highly translucent, barely-there soft cheek stain that seamlessly blends with the cheeks, maintaining natural skin texture underneath. Symmetrical, soft diffuse edge, absolutely NO heavy paint or high-opacity color patches`);
+      parts.push(`apply an EXTREMELY sheer, subtle, whisper-light wash of ${makeupOptions.blush.name} blush (hex: ${makeupOptions.blush.hex}) ${finishDesc} expertly swept and blended upwards along the cheekbones toward the temples. It must be a highly translucent, barely-there soft cheek stain that seamlessly gradients and feathers out to zero at the edges, showing natural skin texture underneath. Symmetrical, soft diffuse edge, absolutely NO round circular patches, NO high-opacity color blocks, and NO clown-like spot applications`);
     }
 
     if (parts.length === 0) {
