@@ -259,8 +259,8 @@ def generate_tryon(
         measurements_injection = f"\n    - ITEM PHYSICAL MEASUREMENTS / DIMENSIONS: {item_measurements}. The generated product (especially if it is an accessory, bag, or purse) must be rendered on/with the person in absolute proportion to these physical dimensions relative to the person's height, body scale, and hand/shoulder size. Do not shrink or oversize it."
 
     prompt = f"""
-    Render a high-quality, professional catalog studio lookbook shot of a model wearing or holding the product shown in the reference images.
-    The model in the final generation must capture and reflect the reference person's exact pose, hair, complexion, facial shape, and body outline.
+    Render a high-quality, professional, and photorealistic catalog studio lookbook shot of a model wearing or holding the product shown in the reference images.
+    The final image must show the model from the first image styled in the garments, maintaining an anatomically proportional and realistic scale.
 
     PRODUCT VISUAL DETAILS:
     {garment_desc}
@@ -269,16 +269,18 @@ def generate_tryon(
     {product_info_text}
 
     INSTRUCTIONS:
-    - Match the reference person's pose, silhouette, natural lighting, and skin tone representation shown in the photo.
+    - SENSOR & SPATIAL ALIGNMENT: The head and face must perfectly match the identity, features, complexion, and hair of the person in the first image.
+    - PROPORTIONS & SCALE: The scale of the head and body must be anatomically correct and proportional. If the first image is a close-up or headshot, the model in the final generation must be zoomed out naturally to show the complete styled garment, with their head scaled down proportionally to match a realistic human body anatomy and silhouette. Absolutely NO giant, enlarged, or disproportionately huge heads.
+    - Match the natural lighting, skin tone representation, and pose characteristics of the model in the first image, adapted gracefully to suit the styled product's crop.
     - Render the model styled in the garments or holding the accessories shown.{measurements_injection}
     - Ensure the garment's color, pattern, texture, and details match the reference images and the PRODUCT VISUAL DETAILS above exactly.
     - The garment fit, silhouette, and drape must follow the reference images and the PRODUCT VISUAL DETAILS exactly (e.g., loose drape, shift fit, structured, fitted, layered, or flared). If the garment is loose-fitting or a shift dress, it must hang loosely, drape straight down, and billow away from the model's body outline without contouring to the waist or faking a cinched waistline.
     - Do NOT add any imaginary waist seams, belts, cinches, or design alterations that are not present in the reference garment. Keep the fit and drape completely true to the design of the item.
     {specific_instructions}
     - If a belt is shown, wear it on the waist over the pants.
-    - The lighting and background should match the original reference photo.
+    - The lighting and background should match the original reference photo's environment.
     - Do not introduce extra limbs, accessories, layers, or design hallucinations.
-    - Output a realistic, high-fashion studio catalog shot.
+    - Output a realistic, high-fashion, and perfectly proportioned studio catalog shot.
     """
 
     person_part = Part.from_bytes(data=person_bytes, mime_type=person_mime)
