@@ -129,10 +129,10 @@ export default function FabricationPage() {
         <header className="text-center mb-8 relative animate-fadeIn">
           <span className="text-xs uppercase tracking-widest text-blue-500 font-bold mb-2 block">Premium Customization</span>
           <h1 className="text-4xl sm:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 tracking-tight">
-            Color & Fabrication Versioning
+            Refabrication Studio
           </h1>
           <p className="mt-3 text-base text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-            Instantly visualize luxury products re-textured and re-stained into premium alternative colorways and fabrications.
+            Instantly visualize products re-textured and re-stained into premium alternative colorways and fabrications.
           </p>
         </header>
 
@@ -141,7 +141,7 @@ export default function FabricationPage() {
           <div className="mb-6 max-w-md mx-auto bg-emerald-50 border border-emerald-200 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-400 rounded-xl p-4 flex items-center gap-3 shadow-lg shadow-emerald-500/5 animate-in fade-in slide-in-from-top-4 duration-300">
             <CheckCircle className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <div className="text-xs font-semibold">
-              Re-fabrication successful! Material grain and hardware textures mapped.
+              Refabrication successful! Material grain and hardware textures mapped.
             </div>
           </div>
         )}
@@ -167,7 +167,7 @@ export default function FabricationPage() {
               {/* Texture Swatches */}
               <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-gray-200 dark:border-slate-800">
                 <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
-                  <Palette className="w-5 h-5 text-indigo-500"/> 2. Select Alternative Leather
+                  <Palette className="w-5 h-5 text-indigo-500"/> 2. Select Alternative Material
                 </h2>
                 
                 {leathers.length > 0 ? (
@@ -254,7 +254,7 @@ export default function FabricationPage() {
 
             <div className="flex justify-between items-center mb-4 relative z-10">
               <h2 className="text-lg font-bold flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-yellow-500" /> Re-fabricated Product Showcase
+                <Sparkles className="w-5 h-5 text-yellow-500" /> Refabricated Product Showcase
               </h2>
               {finalImage && (
                 <div className="flex gap-2">
@@ -276,28 +276,28 @@ export default function FabricationPage() {
                     <Layers className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-indigo-500 w-6 h-6 animate-pulse" />
                   </div>
                   <p className="mt-6 text-lg font-bold text-gray-800 dark:text-gray-200">{loadingMessage}</p>
-                  <p className="text-xs text-gray-400 mt-1">AI is erasing seams & drawing premium leather fibers...</p>
+                  <p className="text-xs text-gray-400 mt-1">AI is erasing details & mapping alternative materials...</p>
                 </div>
               ) : error ? (
                 <div className="text-center text-rose-500 max-w-md p-6 bg-rose-50 dark:bg-rose-950/10 rounded-xl border border-rose-200 dark:border-rose-950/20">
-                  <h3 className="font-bold text-base mb-1.5">Fabrication Incomplete</h3>
+                  <h3 className="font-bold text-base mb-1.5">Refabrication Incomplete</h3>
                   <p className="text-xs leading-relaxed">{error}</p>
                 </div>
               ) : finalImage ? (
                 <div className="relative w-full h-full flex items-center justify-center max-h-[500px]">
-                  <img src={finalImage} alt="Re-fabricated Product" className="max-w-full max-h-[460px] object-contain rounded-xl shadow-2xl animate-scaleUp border border-slate-200 dark:border-slate-800" />
+                  <img src={finalImage} alt="Refabricated Product" className="max-w-full max-h-[460px] object-contain rounded-xl shadow-2xl animate-scaleUp border border-slate-200 dark:border-slate-800" />
                   <a
                     href={finalImage}
                     download={`refabrication-${selectedLeather?.id}-${Date.now()}.png`}
                     className="absolute top-4 right-4 bg-white/95 dark:bg-slate-800/95 hover:bg-white dark:hover:bg-slate-700 p-3 rounded-full text-slate-700 dark:text-slate-200 shadow-xl transition-all transform hover:scale-110 active:scale-95 border border-slate-200 dark:border-slate-700"
-                    title="Download Fabric Reshot File"
+                    title="Download Reshot File"
                   >
                     <Download className="w-5 h-5" />
                   </a>
                 </div>
               ) : baseImage ? (
                 <div className="relative w-full h-full flex items-center justify-center max-h-[500px]">
-                  <img src={baseImage.preview} alt="Base Handbag Product" className="max-w-full max-h-[460px] object-contain rounded-xl shadow-md border border-slate-200 dark:border-slate-800 opacity-95" />
+                  <img src={baseImage.preview} alt="Base Product Image" className="max-w-full max-h-[460px] object-contain rounded-xl shadow-md border border-slate-200 dark:border-slate-800 opacity-95" />
                   <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-lg text-white text-[10px] font-bold tracking-widest uppercase">
                     Base Image Reference
                   </div>
@@ -305,7 +305,7 @@ export default function FabricationPage() {
               ) : (
                 <div className="text-center text-gray-400">
                   <Palette className="h-20 w-20 mx-auto mb-4 opacity-10 animate-pulse" />
-                  <p className="text-lg font-bold">Your custom leather fabrication will render here</p>
+                  <p className="text-lg font-bold">Your custom refabrication will render here</p>
                   <p className="text-xs opacity-60 mt-1">Upload a base photo and select your swatches to begin</p>
                 </div>
               )}
@@ -325,7 +325,7 @@ export default function FabricationPage() {
                 className="w-full sm:w-auto px-8 py-3.5 text-sm font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 rounded-xl shadow-lg hover:shadow-xl disabled:opacity-40 disabled:cursor-not-allowed transition-all transform active:scale-95 flex items-center justify-center gap-2.5 shadow-blue-500/20"
               >
                 <Sparkles className="h-4 w-4" />
-                Reshot Alternative Fabrication
+                Run Alternative Refabrication
               </button>
             </div>
 

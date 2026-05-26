@@ -46,13 +46,13 @@ def find_leather_by_id(leather_id: str) -> Optional[Dict]:
 
 def analyze_product_features(product_bytes: bytes, mime_type: str) -> Dict:
     """
-    Analyzes the luxury product image dynamically using Gemini 3.1 Flash Lite to extract
+    Analyzes the product image dynamically using Gemini 3.1 Flash Lite to extract
     the product vertical category, visual structural markers, and any visible brands.
     """
     client = get_client()
     
     prompt = """
-    Analyze this luxury product image and extract its visual design topography, hardware assets, and branding marks.
+    Analyze this product image and extract its visual design topography, hardware assets, and branding marks.
     We need this structured metadata to guide a downstream generative texture swap/re-fabrication model safely.
     
     You MUST return strict JSON only. Do not wrap in markdown backticks:
@@ -102,7 +102,7 @@ def generate_refabrication(
     product_mime: str = "image/png"
 ) -> bytes:
     """
-    Re-fabricate a base luxury product dynamically into a premium target leather.
+    Re-fabricate a base product dynamically into a premium target leather.
     Uses real-time feature visual detection to shape safe, brand-preservative prompt blueprints.
     """
     # 1. Fetch Leather specifications
@@ -114,7 +114,7 @@ def generate_refabrication(
             leather_desc += "\nCRITICAL TEXTURE INTEGRITY: This is premium, high-end natural animal suede leather dyed in a rich indigo denim color. It is absolutely NOT woven cotton denim fabric or jeans material. No woven fabric lines, threads, or diagonal textile weaves should be visible. It is pure, non-reflective velvety blue suede leather."
     else:
         friendly_name = leather_id.replace("_", " ").title()
-        leather_desc = f"A premium luxurious {friendly_name} fabrication with high-end texture and designer surface finish."
+        leather_desc = f"A premium {friendly_name} fabrication with high-end texture and clean surface finish."
 
     # 2. Dynamically Extract Target Product Structural Geometry
     features = analyze_product_features(product_bytes, product_mime)
@@ -130,7 +130,7 @@ def generate_refabrication(
     
     # Hardware/Metal preservations
     feat_names = ", ".join(hardware) if hardware else "structural highlights"
-    category_instructions.append(f"- CRITICAL HARDWARE & STRUCTURAL PRESERVATION: The {p_type}'s original structural components (such as {feat_names}), zippers, buckles, loops, snaps, eyelets, and fasteners MUST be preserved and copied with 100% structural accuracy, retaining their exact original pixels, shapes, reflections, and metallic colors completely untouched. Absolutely do NOT generate or append any new connectors, gold chains, keychains, clips, or unreferenced hardware elements.")
+    category_instructions.append(f"- CRITICAL HARDWARE & STRUCTURAL PRESERVATION: The {p_type}'s original structural components (such as {feat_names}), zippers, buckles, loops, snaps, eyelets, and fasteners MUST be preserved and copied with 100% structural accuracy, retaining their exact original pixels, shapes, reflections, and metallic colors completely untouched. Absolutely do NOT generate or append any new connectors, chains, keychains, clips, or unreferenced hardware elements.")
     
     # Structural Stitch Lines
     if has_stitch:
@@ -145,7 +145,7 @@ def generate_refabrication(
         if p_type == "handbag" and "COACH" in brand_upper:
             category_instructions.append("- CRITICAL HANGTAG PRESERVATION: The leather branding hangtag must match the exact leather color and texture of the handbag. The brand name 'COACH' must remain clearly embossed in sharp uppercase letters on the hangtag.")
     else:
-        category_instructions.append("- LOGO & STAMP PROTECTION: Any small brand marks, text engravings, or designer stamps visible on the product must remain flat, clean, and perfectly legible. Absolutely do NOT smudge or blur visible designer highlights.")
+        category_instructions.append("- LOGO & STAMP PROTECTION: Any small brand marks, text engravings, or stamps visible on the product must remain flat, clean, and perfectly legible. Absolutely do NOT smudge or blur visible branding highlights.")
 
     # Pebbled vs Suede textures mappings
     texture_mapping = ""
@@ -154,13 +154,13 @@ def generate_refabrication(
     elif "pebble" in leather_id.lower() or "pebble" in leather_desc.lower():
          texture_mapping = f"- CRITICAL TEXTURE RE-FABRICATION: The original material texture of the {p_type} in the first image must be COMPLETELY replaced with a prominent, highly defined tumbled pebble-grain leather texture. All smooth, woven, or suede surfaces must show a rich grain topography."
     else:
-         texture_mapping = f"- CRITICAL TEXTURE RE-FABRICATION: Erase the original surface texture and replace it with the clean, luxurious premium leather fabrication and color specified in the NEW LEATHER SPECIFICATIONS."
+         texture_mapping = f"- CRITICAL TEXTURE RE-FABRICATION: Erase the original surface texture and replace it with the clean, premium leather fabrication and color specified in the NEW LEATHER SPECIFICATIONS."
 
     category_rules_text = "\n    ".join(category_instructions)
 
     # 4. Build High-Fidelity Refabrication Prompt
     prompt = f"""
-    Generate a high-quality, photorealistic product shot of the designer {p_type} in the first image, completely re-fabricated in the new leather material specified below. All textures, fine leather grains, stitchings, and hardware engravings must be rendered with pristine, high-fidelity clarity.
+    Generate a high-quality, photorealistic product shot of the {p_type} in the first image, completely re-fabricated in the new leather material specified below. All textures, fine leather grains, stitchings, and hardware engravings must be rendered with pristine, high-fidelity clarity.
     
     NEW LEATHER SPECIFICATIONS:
     {leather_desc}

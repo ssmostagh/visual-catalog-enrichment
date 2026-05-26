@@ -67,7 +67,7 @@ export const Header = () => {
                     : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-slate-800 dark:hover:text-white'
                   }`}
               >
-                Fabric Swap
+                Refabrication
               </Link>
             </div>
 
