@@ -1,0 +1,76 @@
+{
+  "leathers": [
+    {
+      "id": "pecan_smooth_leather",
+      "name": "Pecan Smooth Leather",
+      "fiber_content": "Leather",
+      "percentage": "100%",
+      "color_hex": "#8B5A2B",
+      "associated_file": "sample_img/idkwhatthisoneismaple.webp",
+      "desc": "Visual Properties:\nGrain and Surface: A sophisticated, clean-finish leather with a uniform, smooth surface. It lacks the heavy texture of pebbled leathers, allowing the rich, warm 'Pecan' chestnut pigment to take center stage. The surface is refined and consistent, offering a polished, high-end appearance.\nLight Interaction and Finish: Finished with a soft, satiny sheen that diffuses light gently rather than creating sharp reflections. It has a lustrous, high-quality depth that emphasizes the saturation of the warm brown tones.\nAging and Patina: Because of its smooth, uncorrected finish, it is designed to develop a distinct character over time. With use, it will soften further and absorb natural oils, creating a personalized patina that highlights the high-quality nature of the hide.\nDrape and Structure: Possesses a refined, semi-structured temper. It is pliable and soft to the touch, allowing for a natural, elegant drape in the flap and gussets, while retaining enough density to maintain the bag's architectural silhouette.\nPhysical Properties:\nWeight and Hand-Feel: A premium, medium-weight leather characterized by an exceptionally buttery, silky hand-feel. It feels luxurious and soft to the touch, providing a dense, high-quality substance without unnecessary bulk."
+    },
+    {
+      "id": "black_smooth_leather",
+      "name": "Black Smooth Leather",
+      "fiber_content": "Leather",
+      "percentage": "100%",
+      "color_hex": "#1A1A1A",
+      "associated_file": "sample_img/soho_white_smooth.webp",
+      "desc": "Visual Properties:\nGrain and Surface: A sophisticated, clean-finish leather featuring a uniform, smooth surface. The black dye is deep, saturated, and opaque, providing a sleek, minimalist aesthetic that allows the bag's silhouette to define its character. The surface is consistent and refined, free from heavy textures.\nLight Interaction and Finish: Finished with a soft, semi-matte sheen. Unlike high-gloss black leathers, this finish absorbs light subtly, creating a sophisticated, velvety depth that emphasizes the richness of the black pigment without being overly reflective.\nAging and Patina: As a smooth leather, it is designed to develop a subtle, soft luster over time. While it maintains its black depth, the leather will gently soften with handling, creating a slight 'break-in' character that enhances the tactile experience while remaining clean and polished.\nDrape and Structure: Possesses a refined, semi-structured temper. It is pliable and soft to the touch, allowing for a graceful, elegant drape in the flap and gussets, while retaining enough density to maintain the bag's architectural form.\nPhysical Properties:\nWeight and Hand-Feel: A premium, medium-weight leather characterized by an exceptionally buttery, silky hand-feel. It feels luxurious and substantial, providing a dense, high-quality substance that conveys durability without unnecessary bulk."
+    },
+    {
+      "id": "chalk_pebble_leather",
+      "name": "Chalk Pebble Leather",
+      "fiber_content": "Leather",
+      "percentage": "100%",
+      "color_hex": "#F5F5F5",
+      "associated_file": "sample_img/tabby_26_white_pebble.webp",
+      "desc": "Visual Properties:\nGrain and Surface: Features a prominent, tumbled pebble-grain texture that adds depth and a sophisticated tactile dimension. The 'Chalk' colorway is a pure, crisp white with high-pigment saturation, creating a clean, architectural aesthetic that highlights the surface topography.\nLight Interaction and Finish: The uneven, pebbled surface naturally diffuses light, creating microscopic shadows within the grain. This finish offers a subtle, matte-to-satin luminosity, appearing bright and vibrant without the need for high-gloss coatings.\nAging and Patina: Highly resilient and engineered for longevity. The textured grain effectively conceals surface wear and scuffs, allowing the leather to maintain its crisp, uniform appearance over time while gradually softening with use.\nDrape and Structure: Possesses a resilient, medium-to-firm temper. It provides the necessary structural integrity to support the bag's sculptural silhouette and curved cut-outs, ensuring it retains its intended shape without slouching.\nPhysical Properties:\nWeight and Hand-Feel: A substantial, durable leather with a bouncy, tactile hand-feel. The pebble grain offers a satisfying, organic grip, balancing a sense of premium weight with the flexibility required for functional, high-end accessories."
+    },
+    {
+      "id": "pebble_olive_leather",
+      "name": "Olive Pebble Leather",
+      "fiber_content": "Leather",
+      "percentage": "100%",
+      "color_hex": "#556B2F",
+      "associated_file": "sample_img/oliveidkwhatthisis.webp",
+      "desc": "Visual Properties:\nGrain and Surface: Features a prominent, full-grain pebbled texture, achieved through a careful tumbling process that creates an organic, multi-dimensional surface. The 'Olive' colorway is a muted, sophisticated earth tone, offering a rich and grounded aesthetic that highlights the depth of the grain.\nLight Interaction and Finish: The textured surface acts as a natural light diffuser, creating subtle micro-shadows within the grain. This results in a soft, non-reflective matte finish that feels refined and understated rather than polished or high-shine.\nAging and Patina: Designed for durability and resilience, this leather handles the rigors of daily use exceptionally well. The pebble grain masks potential surface marks, while the material gradually breaks in to become more pliable, developing a more relaxed, personal character over time.\nDrape and Structure: Possesses a reliable, semi-firm temper that provides necessary structure for a backpack silhouette. It balances durability with enough flexibility to maintain a natural, comfortable drape against the body without losing its intended form.\nPhysical Properties:\nWeight and Hand-Feel: A robust, medium-weight leather with a tactile, grippy hand-feel. It provides a substantial and high-quality 'heft' that conveys strength, feeling both durable and pleasingly supple to the touch."
+    },
+    {
+      "id": "clay_suede",
+      "name": "Clay Suede",
+      "fiber_content": "Leather",
+      "percentage": "100%",
+      "color_hex": "#D2B48C",
+      "associated_file": "sample_img/brooklyn39_brownsuede.webp",
+      "desc": "Visual Properties:\nGrain and Surface: Features a signature, finely brushed nap with a rich, velvety texture. The 'Clay' colorway is a warm, muted earth tone that provides a tactile, organic depth, showcasing the natural beauty of the fiber structure.\nLight Interaction and Finish: Characterized by a light-absorbing, matte finish. It diffuses light gently to create a soft-focus visual, avoiding any reflection to ensure the saturation and warmth of the earthy pigment remain the focal point.\nAging and Patina: Evolves through natural interaction. The nap will subtly shift and compress over time in high-contact areas, creating unique, nuanced variations in texture that add character and depth to the material's story.\nDrape and Structure: Offers a relaxed, pliable temper. While soft and yielding, it possesses enough body to hold the intended silhouette, allowing for a gentle, organic drape that softens further with use.\nPhysical Properties:\nWeight and Hand-Feel: A mid-weight material with a dense, plush hand-feel. It feels warm, substantial, and inviting to the touch, providing a luxurious, soft tactile contrast to harder, smooth leathers."
+    },
+    {
+      "id": "maroon_suede",
+      "name": "Maroon Suede",
+      "fiber_content": "Leather",
+      "percentage": "100%",
+      "color_hex": "#800000",
+      "associated_file": "sample_img/brooklyn39_maroonsuede.webp",
+      "desc": "Visual Properties:\nGrain and Surface: Brushed premium nap with a deep, rich burgundy/maroon hue providing visual depth and a plush velvety hand.\nLight Interaction and Finish: Absorbs light subtly to create a luxurious, low-sheen matte appearance that emphasizes the depth of the maroon pigment.\nAging and Patina: Softens beautifully over time, developing rich texture variations in high-contact areas that enhance the vintage luxury feel.\nDrape and Structure: Extremely soft, slouchy, and fluid temper, draping gracefully while maintaining the bag's signature silhouette.\nPhysical Properties:\nWeight and Hand-Feel: Mid-to-heavy weight suede with a dense, buttery hand-feel that feels exceptionally cozy and premium."
+    },
+    {
+      "id": "denim_suede",
+      "name": "Denim Suede",
+      "fiber_content": "Leather",
+      "percentage": "100%",
+      "color_hex": "#4682B4",
+      "associated_file": "sample_img/brooklyn39_denimsuede.webp",
+      "desc": "Features a unique, finely brushed suede nap dyed in a rich indigo denim hue. Completely non-reflective, velvety matte finish that catches light softly, developing a classic lived-in look over time."
+    },
+    {
+      "id": "jet_pink_smooth_leather",
+      "name": "Jet Pink Smooth Leather",
+      "fiber_content": "Leather",
+      "percentage": "100%",
+      "color_hex": "#FFB6C1",
+      "associated_file": "sample_img/jet_pink.png",
+      "desc": "Visual Properties:\nGrain and Surface: A refined, clean-finish leather with an ultra-smooth, uniform surface saturated in a vibrant, bold Jet Pink pigment.\nLight Interaction and Finish: Soft, satiny sheen that catches light brilliantly on the smooth curves, creating a vibrant, premium aesthetic.\nAging and Patina: Highly durable, treated finish designed to resist scratches and scuffs, maintaining its bold color saturation over long-term use.\nDrape and Structure: Firm, structured temper that perfectly preserves clean architectural lines and sharp bag contours.\nPhysical Properties:\nWeight and Hand-Feel: Medium-weight, dense leather with a sleek, smooth, and highly polished hand-feel."
+    }
+  ]
+}
