@@ -44,6 +44,57 @@ def find_leather_by_id(leather_id: str) -> Optional[Dict]:
             return l
     return None
 
+def analyze_product_features(product_bytes: bytes, mime_type: str) -> Dict:
+    """
+    Analyzes the luxury product image dynamically using Gemini 3.1 Flash Lite to extract
+    the product vertical category, visual structural markers, and any visible brands.
+    """
+    client = get_client()
+    
+    prompt = """
+    Analyze this luxury product image and extract its visual design topography, hardware assets, and branding marks.
+    We need this structured metadata to guide a downstream generative texture swap/re-fabrication model safely.
+    
+    You MUST return strict JSON only. Do not wrap in markdown backticks:
+    {
+      "product_type": "handbag" | "shoes" | "apparel" | "furniture" | "other",
+      "brand": "string" | null,                     // e.g. "COACH", "GUCCI", or null
+      "identifiable_text_logo": "string" | null,     // Any explicit letters/names stamped/engraved
+      "hardware_features": ["string"],               // e.g. ["zipper", "metal ring", "gold buckles", "spring clasp"]
+      "has_prominent_stitching": boolean
+    }
+    """
+    
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.1-flash-lite-preview",
+            contents=[
+                Part.from_bytes(data=product_bytes, mime_type=mime_type),
+                Part.from_text(text=prompt)
+            ],
+            config=GenerateContentConfig(
+                temperature=0.0,
+                response_modalities=[Modality.TEXT],
+                response_mime_type="application/json"
+            )
+        )
+        text = response.text.strip()
+        # Clean markdown wrappers if present
+        if text.startswith("```"):
+            text = text.strip("`").strip("json").strip()
+            
+        return json.loads(text)
+    except Exception as e:
+        print(f"Dynamic product feature extraction failed: {e}")
+        # Secure default fallbacks
+        return {
+            "product_type": "other",
+            "brand": None,
+            "identifiable_text_logo": None,
+            "hardware_features": ["closures", "metal hardware", "fasteners"],
+            "has_prominent_stitching": True
+        }
+
 def generate_refabrication(
     product_bytes: bytes,
     leather_id: str,
@@ -51,44 +102,80 @@ def generate_refabrication(
     product_mime: str = "image/png"
 ) -> bytes:
     """
-    Re-fabricate a base handbag product using a target premium leather description.
+    Re-fabricate a base luxury product dynamically into a premium target leather.
+    Uses real-time feature visual detection to shape safe, brand-preservative prompt blueprints.
     """
     # 1. Fetch Leather specifications
     leather = find_leather_by_id(leather_id)
     if leather:
         leather_desc = leather.get("desc", "")
-        # Apply specialized denim fabric texturing integrity check
+        # Apply denim fabric texturing check
         if "denim" in leather.get("id", "").lower():
             leather_desc += "\nCRITICAL TEXTURE INTEGRITY: This is premium, high-end natural animal suede leather dyed in a rich indigo denim color. It is absolutely NOT woven cotton denim fabric or jeans material. No woven fabric lines, threads, or diagonal textile weaves should be visible. It is pure, non-reflective velvety blue suede leather."
     else:
-        # Generate dynamic fallback description
         friendly_name = leather_id.replace("_", " ").title()
         leather_desc = f"A premium luxurious {friendly_name} fabrication with high-end texture and designer surface finish."
 
-    # 2. Build High-Fidelity Refabrication Prompt
+    # 2. Dynamically Extract Target Product Structural Geometry
+    features = analyze_product_features(product_bytes, product_mime)
+    p_type = features.get("product_type", "other").lower()
+    brand = features.get("brand") or features.get("identifiable_text_logo") or ""
+    hardware = features.get("hardware_features", [])
+    has_stitch = features.get("has_prominent_stitching", True)
+    
+    print(f"Dynamic Fabrication Model Mapping -> Category: {p_type.upper()}, Brand: {brand.upper() if brand else 'GENERIC'}")
+
+    # 3. Assemble Custom Dynamic Brand & Structural Protection Blueprints
+    category_instructions = []
+    
+    # Hardware/Metal preservations
+    feat_names = ", ".join(hardware) if hardware else "structural highlights"
+    category_instructions.append(f"- CRITICAL HARDWARE & STRUCTURAL PRESERVATION: The {p_type}'s original structural components (such as {feat_names}), zippers, buckles, loops, snaps, eyelets, and fasteners MUST be preserved and copied with 100% structural accuracy, retaining their exact original pixels, shapes, reflections, and metallic colors completely untouched. Absolutely do NOT generate or append any new connectors, gold chains, keychains, clips, or unreferenced hardware elements.")
+    
+    # Structural Stitch Lines
+    if has_stitch:
+        category_instructions.append(f"- CRITICAL STITCHING PRESERVATION: All visible structural stitching lines, thread pathways, seams, and margins must be preserved exactly, mapping cleanly over the new leather textures without fading or vanishing.")
+        
+    # Text/Stamp logo protections
+    if brand:
+        brand_upper = brand.upper()
+        category_instructions.append(f"- CRITICAL BRANDING & LOGO PRESERVATION: The {p_type}'s visible signature branding stamp or engraved logo (stamping '{brand_upper}') MUST be preserved with absolute 100% pixel-perfect styling, retaining its exact thin font weight, letter spacing (kerning), and placement. The gold/silver foil stamp must sit flat and crisp on top of the new leather with absolute thinness and elegant legibility. Do NOT blur, bold, smudge, or distort the lettering.")
+        
+        # Specific Coach handbag branding constraints
+        if p_type == "handbag" and "COACH" in brand_upper:
+            category_instructions.append("- CRITICAL HANGTAG PRESERVATION: The leather branding hangtag must match the exact leather color and texture of the handbag. The brand name 'COACH' must remain clearly embossed in sharp uppercase letters on the hangtag.")
+    else:
+        category_instructions.append("- LOGO & STAMP PROTECTION: Any small brand marks, text engravings, or designer stamps visible on the product must remain flat, clean, and perfectly legible. Absolutely do NOT smudge or blur visible designer highlights.")
+
+    # Pebbled vs Suede textures mappings
+    texture_mapping = ""
+    if "suede" in leather_id.lower() or "suede" in leather_desc.lower():
+        texture_mapping = f"- CRITICAL TEXTURE RE-FABRICATION: The original material texture of the {p_type} in the first image must be COMPLETELY erased and replaced with the smooth, velvety, finely brushed suede nap specified. Any original bumps, pebbled grains, woven canvas weaves, or patent sheens must be completely removed, ensuring a non-reflective, soft matte finish."
+    elif "pebble" in leather_id.lower() or "pebble" in leather_desc.lower():
+         texture_mapping = f"- CRITICAL TEXTURE RE-FABRICATION: The original material texture of the {p_type} in the first image must be COMPLETELY replaced with a prominent, highly defined tumbled pebble-grain leather texture. All smooth, woven, or suede surfaces must show a rich grain topography."
+    else:
+         texture_mapping = f"- CRITICAL TEXTURE RE-FABRICATION: Erase the original surface texture and replace it with the clean, luxurious premium leather fabrication and color specified in the NEW LEATHER SPECIFICATIONS."
+
+    category_rules_text = "\n    ".join(category_instructions)
+
+    # 4. Build High-Fidelity Refabrication Prompt
     prompt = f"""
-    Generate a high-quality, photorealistic product shot of the designer handbag in the first image, completely re-fabricated in the new leather material specified below. All textures, fine leather grains, stitchings, and hardware engravings must be rendered with pristine, high-fidelity clarity.
+    Generate a high-quality, photorealistic product shot of the designer {p_type} in the first image, completely re-fabricated in the new leather material specified below. All textures, fine leather grains, stitchings, and hardware engravings must be rendered with pristine, high-fidelity clarity.
     
     NEW LEATHER SPECIFICATIONS:
     {leather_desc}
     
     INSTRUCTIONS:
-    - CRITICAL HARDWARE & STRUCTURAL PRESERVATION: The designer handbag's original metal hardware, rings, loops, strap connectors, buckles, zippers, snaps, rivets, closures, and any existing clasps (such as a gold kiss-lock clasp) MUST be preserved and copied with 100% structural accuracy, retaining their exact original pixels, shapes, and gold color completely untouched. Absolutely do NOT add or generate a gold kiss-lock clasp (the two gold spheres) if the original base handbag does not have one. Absolutely do NOT replace any hardware connectors with different types (such as spring clasps or dog-leash clips). All hardware structures must remain completely identical to the original base image.
-    - CRITICAL HANGTAG COLOR & TEXTURE MATCHING: The leather branding hangtag MUST be re-fabricated in the exact same new leather color, grain, and texture as the rest of the handbag (e.g., if the bag is maroon suede, the hangtag must be maroon suede).
-    - CRITICAL BRANDING INTEGRITY: The leather hangtag MUST have the authentic, sharp, and perfectly spelled 'COACH' brand name clearly embossed or stamped in the center of the leather tag. Ensure the text is perfectly sharp, legible, and correctly spelled 'COACH' in clean uppercase letters, without any distortion or blurring.
-    - CRITICAL LOGO & BRANDING PRESERVATION: The handbag's front signature branding logo (whether it is the stylized gold metal 'C' or the gold foil 'COACH NEW YORK' written stamp) MUST be preserved with absolute 100% pixel-perfect styling, retaining its exact thin font weight, letter spacing (kerning), and placement. It MUST remain extremely thin, delicate, and elegant, with sharp high-contrast letter edges. Absolutely do NOT thicken, bold, stretch, or blur the lettering to compensate for the new leather texture; the gold foil stamp must sit flat and crisp on top of the leather with absolute thinness and pristine, elegant legibility exactly as it appears in the original base image.
-    - CRITICAL TEXTURE RE-FABRICATION: The original texture of the handbag in the first image must be COMPLETELY erased and replaced with the new leather texture specified in the NEW LEATHER SPECIFICATIONS. There must be absolutely ZERO bleed-through, influence, or retention of the original bag's texture.
-    - If the original bag is smooth leather and the new specification is pebbled leather, the generated bag MUST exhibit a highly prominent, defined tumbled pebble-grain texture across all leather surfaces.
-    - If the original bag is pebbled leather and the new specification is suede, the original pebbled bumps must be completely erased and replaced with a smooth, velvety, finely brushed suede nap.
-    - Ensure the new color, grain, texture (e.g., smooth, pebbled, suede), sheen, and luster match the specifications perfectly.
-    - The background and lighting must remain clean, minimal, and professionally lit.
+    {category_rules_text}
+    {texture_mapping}
+    - The background and lighting must remain clean, minimal, and professionally lit, matching the original image setting.
     - Output only the final re-fabricated product image.
     """
 
     if feedback and feedback.strip():
         prompt += f"\n\nUSER ADJUSTMENT FEEDBACK FOR RE-GENERATION:\n{feedback.strip()}\nCRITICAL: You MUST strictly follow the above user adjustment feedback while preserving all other structural and branding constraints."
 
-    # 3. Call Vertex AI Modality Image generator
+    # 5. Call Vertex AI Modality Image generator
     contents = [
         Part.from_bytes(data=product_bytes, mime_type=product_mime),
         Part.from_text(text=prompt)
