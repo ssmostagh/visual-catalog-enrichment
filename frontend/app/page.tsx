@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Layers, Shirt, Sparkles } from "lucide-react";
+import { ArrowRight, Layers, Shirt, Sparkles, Palette } from "lucide-react";
 
 export default function Home() {
   return (
@@ -18,7 +18,7 @@ export default function Home() {
         </div>
 
         {/* Tools Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8 flex-1 items-center">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 flex-1 items-stretch">
 
           {/* Batch Enrichment */}
           <Link
@@ -136,6 +136,46 @@ export default function Home() {
             </div>
             <div className="mt-auto text-pink-500 font-bold group-hover:translate-x-2 transition-transform inline-flex items-center text-xs uppercase tracking-wide">
               Open Makeup Studio
+              <ArrowRight className="w-3 h-3 ml-2" />
+            </div>
+          </Link>
+
+          {/* Color & Fabrication Swapping */}
+          <Link
+            href="/workflows/fabrication"
+            className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-gray-200 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-indigo-500 transition-all duration-300 hover:shadow-xl hover:shadow-indigo-500/10 group flex flex-col h-full animate-fadeIn"
+          >
+            <div className="mb-4">
+              <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-indigo-500/20">
+                <Palette className="w-6 h-6 text-white" />
+              </div>
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                Fabric Swapping
+              </h2>
+              <p className="text-gray-500 dark:text-gray-400 mb-4 text-xs leading-relaxed">
+                Reshot alternative visual fabrications of luxury products dynamically with zero-bleed background integrity.
+              </p>
+              <ul className="text-[11px] text-gray-500 dark:text-gray-500 space-y-2">
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                  Dynamic Brand & Category Detection
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                  Real-time Material Grain Resurfacing
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                  Structural Detail & Logo Protection
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                  Premium Leather & Swatch Indexes
+                </li>
+              </ul>
+            </div>
+            <div className="mt-auto text-indigo-500 font-bold group-hover:translate-x-2 transition-transform inline-flex items-center text-xs uppercase tracking-wide">
+              Open Design Studio
               <ArrowRight className="w-3 h-3 ml-2" />
             </div>
           </Link>
