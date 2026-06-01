@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Layers, Shirt, Sparkles, Palette } from "lucide-react";
+import { ArrowRight, Layers, Shirt, Sparkles, Palette, Paperclip } from "lucide-react";
 
 export default function Home() {
   return (
@@ -18,7 +18,7 @@ export default function Home() {
         </div>
 
         {/* Tools Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 flex-1 items-stretch">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 mb-8 flex-1 items-stretch">
 
           {/* Batch Enrichment */}
           <Link
@@ -176,6 +176,46 @@ export default function Home() {
             </div>
             <div className="mt-auto text-indigo-500 font-bold group-hover:translate-x-2 transition-transform inline-flex items-center text-xs uppercase tracking-wide">
               Open Refabrication Studio
+              <ArrowRight className="w-3 h-3 ml-2" />
+            </div>
+          </Link>
+
+          {/* Accessorization */}
+          <Link
+            href="/workflows/accessorization"
+            className="bg-white dark:bg-slate-900 rounded-xl p-6 border border-gray-200 dark:border-slate-800 hover:border-purple-500 dark:hover:border-purple-500 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/10 group flex flex-col h-full animate-fadeIn"
+          >
+            <div className="mb-4">
+              <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-purple-500/20">
+                <Paperclip className="w-6 h-6 text-white" />
+              </div>
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
+                Accessorization
+              </h2>
+              <p className="text-gray-500 dark:text-gray-400 mb-4 text-xs leading-relaxed">
+                Attach charms, straps, silk scarves, or brand tags to your products dynamically with custom feedback guidelines.
+              </p>
+              <ul className="text-[11px] text-gray-500 dark:text-gray-500 space-y-2">
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                  Upload Base Product Shot
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                  Upload Custom Accessory/Charm
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                  Auto-Scaling & Clasp Attachment Physics
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                  Adjust with Custom Text Instructions
+                </li>
+              </ul>
+            </div>
+            <div className="mt-auto text-purple-500 font-bold group-hover:translate-x-2 transition-transform inline-flex items-center text-xs uppercase tracking-wide">
+              Open Accessorization Studio
               <ArrowRight className="w-3 h-3 ml-2" />
             </div>
           </Link>

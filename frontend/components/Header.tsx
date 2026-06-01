@@ -69,6 +69,15 @@ export const Header = () => {
               >
                 Refabrication
               </Link>
+              <Link
+                href="/workflows/accessorization"
+                className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${isActive('/workflows/accessorization')
+                    ? 'bg-gray-100 text-gray-900 dark:bg-slate-800 dark:text-white'
+                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                  }`}
+              >
+                Accessorization
+              </Link>
             </div>
 
             <div className="pl-4 border-l border-gray-200 dark:border-gray-700">
